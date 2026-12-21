@@ -1,6 +1,8 @@
 # Histórico de versões
 
 ## Não lançado
+- `locacao-fundacoes/` (novo): app web de locação de sapatas e estacas (coordenadas, DXF ou clique) que exporta o JSON
+  do contrato v1 lido por `estacas/`; leitor em Python e conversor de DWG para DXF (conversor não testado).
 - `estacas/` (novo, [não testado] no PLAXIS real): estacas como embedded beam no PLAXIS 3D, com os identificadores do
   log oficial do Tutorial 1 Caso C da Bentley; estaca isolada, grupos com bloco (placa), importação do JSON do app
   de locação (contrato v1), T_skin por camada ajustado a uma reta que preserva o atrito total, F_max pela ponta,

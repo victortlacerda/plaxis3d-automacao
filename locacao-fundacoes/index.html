@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Locação de Fundações → PLAXIS 3D</title>
+<meta name="claude:search" content="Ferramenta de engenharia geotécnica para locar sapatas e estacas em planta. Recebe coordenadas coladas do Excel, desenho DXF ou cliques na tela e exporta um JSON para modelagem no PLAXIS 3D. Tela com planta em grade, tabela editável e painéis laterais.">
+<style>
+:root{
+  --accent: rgb(21,102,209);
+  --accent-d: rgb(14,72,150);
+  --accent-lt: rgba(21,102,209,.10);
+  --accent-md: rgba(21,102,209,.28);
+  --bg:#eef2f8; --surface:#ffffff; --surface2:#f5f8fc;
+  --border:#cfdbeb; --border2:#e3eaf4;
+  --text:#14233b; --muted:#5a6f8c; --muted2:#8ea0b8;
+  --estaca:#0e7a5a; --estaca-lt:rgba(14,122,90,.20);
+  --warn:#b26a00; --err:#b3261e;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--sans);color:var(--text);background:var(--bg);font-size:13px;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:52px 1fr;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+header h1{font-size:15px;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:12px}
+header .sp{flex:1}
+.pill{font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--accent-lt);border:1px solid var(--border);padding:3px 9px;border-radius:20px}
+
+/* ---- barra lateral ---- */
+aside{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--border)}
+.tabs button{flex:1;padding:10px 4px;border:0;background:none;cursor:pointer;color:var(--muted);font-weight:600;font-size:12px;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.panes{flex:1;overflow:auto;min-height:0}
+.pane{display:none;padding:12px 14px 30px}
+.pane.on{display:block}
+.sec{margin-bottom:16px}
+.sec h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 8px}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted)}
+label.f input,label.f select{padding:5px 7px;border:1px solid var(--border);border-radius:5px;background:#fff;color:var(--text);font-size:12.5px;min-width:0}
+label.f input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-md);border-color:var(--accent)}
+.btn{padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-weight:600;font-size:12px;color:var(--text)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:var(--accent-d);color:#fff}
+.btn.full{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.note{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:6px}
+.note b{color:var(--text)}
+.box{border:1px solid var(--border2);background:var(--surface2);border-radius:7px;padding:9px 10px}
+textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radius:6px;padding:7px;font-family:var(--mono);font-size:11.5px;resize:vertical}
+.drop{border:1.5px dashed var(--accent-md);border-radius:8px;padding:16px 10px;text-align:center;color:var(--muted);cursor:pointer;background:var(--accent-lt)}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--accent)}
+.layers{max-height:260px;overflow:auto;border:1px solid var(--border2);border-radius:6px}
+.layers table{width:100%;border-collapse:collapse;font-size:11.5px}
+.layers td{padding:4px 6px;border-bottom:1px solid var(--border2)}
+.layers td:first-child{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layers select{font-size:11px;padding:2px;border:1px solid var(--border);border-radius:4px;width:100%}
+.swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.warns{list-style:none;font-size:11.5px}
+.warns li{padding:4px 0 4px 18px;position:relative;border-bottom:1px dashed var(--border2);line-height:1.4}
+.warns li::before{content:"!";position:absolute;left:2px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--warn);color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center}
+.warns li.ok::before{content:"✓";background:var(--estaca)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv span:nth-child(even){font-family:var(--mono)}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+
+/* ---- área principal ---- */
+main{display:grid;grid-template-rows:auto 1fr 6px var(--tableH,250px);min-height:0;min-width:0}
+.toolbar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tool{display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-weight:600;font-size:12px}
+.tool kbd{font-family:var(--mono);font-size:10px;color:var(--muted2);border:1px solid var(--border2);border-radius:3px;padding:0 3px}
+.tool.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tool.on kbd{color:#d9e7fb;border-color:rgba(255,255,255,.4)}
+.tool svg{width:14px;height:14px}
+.vsep{width:1px;height:22px;background:var(--border);margin:0 3px}
+.toolbar .chk{font-size:11.5px;color:var(--muted)}
+.toolbar input[type=number]{width:58px;padding:3px 5px;border:1px solid var(--border);border-radius:5px;font-size:12px}
+.stage{position:relative;min-height:0;background:#fbfcfe;overflow:hidden}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.status{position:absolute;left:0;right:0;bottom:0;display:flex;gap:16px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--muted);background:rgba(255,255,255,.88);border-top:1px solid var(--border2);pointer-events:none}
+.status b{color:var(--text);font-weight:600}
+.legend{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.92);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:11.5px;line-height:1.7;pointer-events:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted2);text-align:center;font-size:13px;line-height:1.7}
+.resizer{background:var(--border);cursor:row-resize}
+.resizer:hover{background:var(--accent-md)}
+.tablewrap{background:var(--surface);overflow:auto;min-height:0}
+table.el{width:100%;border-collapse:collapse;font-size:12px}
+table.el th{position:sticky;top:0;background:var(--surface2);z-index:1;text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:6px 5px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.el td{padding:2px 4px;border-bottom:1px solid var(--border2);white-space:nowrap}
+table.el tr.sel td{background:var(--accent-lt)}
+table.el input,table.el select{width:100%;min-width:52px;padding:3px 4px;border:1px solid transparent;border-radius:4px;background:transparent;font-size:12px;font-family:var(--mono)}
+table.el input:hover,table.el select:hover{border-color:var(--border)}
+table.el input:focus{background:#fff;border-color:var(--accent);outline:none}
+table.el input:disabled{color:var(--muted2)}
+table.el td.nm input{font-family:var(--sans);font-weight:600;min-width:64px}
+table.el select{min-width:84px}
+.tag{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.xbtn{border:0;background:none;cursor:pointer;color:var(--muted2);font-size:15px;padding:0 6px}
+.xbtn:hover{color:var(--err)}
+.tbar{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--border2);background:var(--surface);position:sticky;left:0}
+.tbar .cnt{color:var(--muted);font-size:12px}
+.tbar input{padding:3px 7px;border:1px solid var(--border);border-radius:5px;font-size:12px;width:160px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:80vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:8px;max-height:260px;overflow:auto;white-space:pre}
+@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr}aside{max-height:40vh}header{grid-column:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo">F</div>
+  <div>
+    <h1>Locação de Fundações → PLAXIS 3D</h1>
+    <div class="sub">Sapatas e estacas por coordenadas, desenho DXF ou clique na planta</div>
+  </div>
+  <div class="sp"></div>
+  <span class="pill" id="pillCount">0 sapatas · 0 estacas</span>
+  <span class="pill">contrato v1</span>
+</header>
+
+<aside>
+  <div class="tabs" id="tabs">
+    <button data-t="el" class="on">Elementos</button>
+    <button data-t="dxf">DXF / DWG</button>
+    <button data-t="tab">Coordenadas</button>
+    <button data-t="exp">PLAXIS 3D</button>
+  </div>
+  <div class="panes">
+
+  <!-- ===== ELEMENTOS ===== -->
+  <div class="pane on" id="p-el">
+    <div class="sec">
+      <h3>Padrões da sapata (novas)</h3>
+      <div class="grid2">
+        <label class="f">L, lado em x (m)<input type="number" step="0.05" id="dS_L"></label>
+        <label class="f">W, lado em y (m)<input type="number" step="0.05" id="dS_W"></label>
+        <label class="f">Espessura d (m)<input type="number" step="0.05" id="dS_d"></label>
+        <label class="f">Cota do plano z (m)<input type="number" step="0.1" id="dS_cz"></label>
+        <label class="f">Rotação (graus)<input type="number" step="1" id="dS_rot"></label>
+        <label class="f">Carga (kN)<input type="number" step="10" id="dS_carga"></label>
+      </div>
+      <p class="note">z = 0 é a superfície do terreno; negativo = sapata embutida (profundidade = −z), igual ao <b>plaxis3d-automacao</b>.</p>
+    </div>
+    <div class="sec">
+      <h3>Padrões da estaca (novas)</h3>
+      <div class="grid2">
+        <label class="f">Diâmetro D (m)<input type="number" step="0.05" id="dE_D"></label>
+        <label class="f">Comprimento (m)<input type="number" step="0.5" id="dE_comp"></label>
+        <label class="f">Cota do topo z (m)<input type="number" step="0.1" id="dE_ztopo"></label>
+        <label class="f">Carga (kN)<input type="number" step="10" id="dE_carga"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="applyDefaults" title="Aplica os padrões acima aos elementos selecionados">Aplicar aos selecionados</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Arranjo retangular</h3>
+      <div class="box">
+        <div class="grid3">
+          <label class="f">Tipo<select id="arTipo"><option value="estaca">Estaca</option><option value="sapata">Sapata</option></select></label>
+          <label class="f">x₀ (m)<input type="number" id="arX" value="0"></label>
+          <label class="f">y₀ (m)<input type="number" id="arY" value="0"></label>
+          <label class="f">nx<input type="number" id="arNx" value="2" min="1"></label>
+          <label class="f">ny<input type="number" id="arNy" value="2" min="1"></label>
+          <label class="f">Grupo<input type="text" id="arG" placeholder="B1"></label>
+          <label class="f">sx (m)<input type="number" id="arSx" value="1.5" step="0.05"></label>
+          <label class="f">sy (m)<input type="number" id="arSy" value="1.5" step="0.05"></label>
+          <label class="f">&nbsp;<button class="btn pri" id="arGo">Gerar</button></label>
+        </div>
+        <p class="note">(x₀, y₀) é o centro do arranjo em coordenadas globais. Útil para grupos de estacas sob um bloco.</p>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Atalhos</h3>
+      <p class="note"><b>V</b> selecionar · <b>S</b> sapata · <b>E</b> estaca · <b>F</b> enquadrar · <b>Del</b> apagar · <b>Ctrl+Z / Ctrl+Y</b> desfazer/refazer · <b>Ctrl+A</b> tudo · setas movem a seleção pelo passo da grade.<br>Roda do mouse = zoom; arrastar com botão do meio, botão direito ou <b>espaço</b> = mover a vista. Arrastar no vazio (modo V) seleciona por janela.</p>
+    </div>
+  </div>
+
+  <!-- ===== DXF ===== -->
+  <div class="pane" id="p-dxf">
+    <div class="sec">
+      <div class="drop" id="dropDxf">Solte o <b>.dxf</b> aqui ou clique para escolher<br><span style="font-size:11px">DWG: converta antes (veja abaixo)</span></div>
+      <input type="file" id="fileDxf" accept=".dxf,.DXF,.dwg,.DWG" hidden>
+    </div>
+    <div class="sec" id="dxfInfo" style="display:none">
+      <h3>Arquivo</h3>
+      <div class="kv" id="dxfKv"></div>
+      <div class="grid2" style="margin-top:8px">
+        <label class="f">Unidade do desenho<select id="dxfUnit">
+          <option value="0.001">milímetro</option><option value="0.01">centímetro</option><option value="1">metro</option>
+          <option value="0.0254">polegada</option><option value="0.3048">pé</option></select></label>
+        <label class="f">Mostrar desenho<select id="dxfShow"><option value="1">sim</option><option value="0">não</option></select></label>
+      </div>
+      <p class="note" id="dxfUnitNote"></p>
+    </div>
+    <div class="sec" id="dxfLayersSec" style="display:none">
+      <h3>Camadas (layers): o que cada uma representa</h3>
+      <div class="layers"><table id="dxfLayers"></table></div>
+      <p class="note"><b>Estacas</b>: cada círculo vira uma estaca (D = 2r; círculos concêntricos contam uma vez). <b>Sapatas</b>: cada polilinha fechada retangular vira uma sapata (L, W e rotação lidos do desenho; retângulos dentro de outro, como pilares, são descartados). <b>Pontos</b>: blocos (INSERT) e POINT viram elementos do tipo escolhido abaixo, com as dimensões padrão. <b>Rótulos</b>: textos usados para nomear o elemento mais próximo.</p>
+      <div class="grid2" style="margin-top:8px">
+        <label class="f">Tipo para “Pontos”<select id="dxfPtTipo"><option value="estaca">Estaca</option><option value="sapata">Sapata</option></select></label>
+        <label class="f">Elementos anteriores do DXF<select id="dxfReplace"><option value="1">substituir</option><option value="0">manter e somar</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn pri" id="dxfDetect">Detectar elementos</button>
+        <button class="btn" id="dxfFit">Enquadrar desenho</button>
+      </div>
+      <p class="note" id="dxfResult"></p>
+    </div>
+    <div class="sec">
+      <h3>Arquivo DWG</h3>
+      <div class="box note" style="margin:0">
+        O DWG é um formato fechado e o navegador não o lê. Duas saídas:<br>
+        1. No AutoCAD: <b>Salvar como → DXF</b>.<br>
+        2. Sem AutoCAD: instale o <b>ODA File Converter</b> (gratuito) e arraste o .dwg sobre o <b>dwg_para_dxf.bat</b> da pasta <b>python/</b> deste projeto. Ele grava o .dxf ao lado do .dwg.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COORDENADAS ===== -->
+  <div class="pane" id="p-tab">
+    <div class="sec">
+      <h3>Colar do Excel ou CSV</h3>
+      <textarea id="pasteTxt" placeholder="nome	tipo	x	y	L	W	D	comp
+S1	sapata	612345,20	7801234,50	2,0	1,5
+E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
+      <div class="grid2" style="margin-top:6px">
+        <label class="f">Tipo quando faltar a coluna<select id="pasteTipo"><option value="sapata">Sapata</option><option value="estaca">Estaca</option></select></label>
+        <label class="f">Linhas atuais<select id="pasteReplace"><option value="0">manter e somar</option><option value="1">substituir tudo</option></select></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" id="pasteGo">Importar</button>
+        <button class="btn" id="pasteExample">Exemplo</button>
+        <button class="btn" id="copyTable">Copiar tabela atual</button>
+      </div>
+      <p class="note" id="pasteResult"></p>
+    </div>
+    <div class="sec">
+      <h3>Colunas reconhecidas</h3>
+      <p class="note">
+        Com cabeçalho na 1ª linha, a ordem é livre. Nomes aceitos (sem acento, maiúsculas ou minúsculas):<br>
+        <b>nome</b> (id, elemento, pilar) · <b>tipo</b> (sapata/estaca, S/E) · <b>x</b> (e, este, leste) · <b>y</b> (n, norte) ·
+        <b>L</b> (lx) · <b>W</b> (ly) · <b>d</b> (esp, espessura) · <b>cz</b> (z, cota) ou <b>Df</b> (profundidade, vira z = −Df) · <b>rot</b> (angulo) ·
+        <b>D</b> (diam, diametro) · <b>comp</b> (comprimento) · <b>ztopo</b> (arrasamento) · <b>carga</b> (p, fz, carga_kn) · <b>grupo</b> (bloco).<br>
+        Sem cabeçalho: <b>nome, x, y</b> (ou só <b>x, y</b>). Separador: tabulação, ponto e vírgula ou vírgula; vírgula decimal é aceita.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== EXPORTAR ===== -->
+  <div class="pane" id="p-exp">
+    <div class="sec">
+      <h3>Origem local do modelo</h3>
+      <label class="f">Origem (x_local = x_global − x₀)<select id="orMode">
+        <option value="min">canto mínimo dos elementos, arredondado a 1 m</option>
+        <option value="centro">centro dos elementos, arredondado a 1 m</option>
+        <option value="manual">manual</option>
+        <option value="zero">sem translação (x₀ = y₀ = 0)</option>
+      </select></label>
+      <div class="grid2" style="margin-top:6px">
+        <label class="f">x₀ (m)<input type="number" id="orX" step="1"></label>
+        <label class="f">y₀ (m)<input type="number" id="orY" step="1"></label>
+      </div>
+      <p class="note">Coordenadas UTM (da ordem de 10⁶ m) atrapalham a malha e a precisão no PLAXIS; o contrato leva as duas: locais (para o modelo) e globais (para conferência).</p>
+    </div>
+    <div class="sec">
+      <h3>Domínio sugerido</h3>
+      <div class="grid2">
+        <label class="f">Folga lateral (m)<input type="number" id="domMargin" step="0.5" placeholder="auto"></label>
+        <label class="f">Profundidade (m)<input type="number" id="domDepth" step="0.5" placeholder="auto"></label>
+      </div>
+      <div class="kv" id="domKv" style="margin-top:8px"></div>
+      <p class="note">Automático: folga = máx(2 × maior lado de sapata, 10 × maior diâmetro de estaca, 5 m); profundidade = máx(2 × maior lado abaixo da sapata mais funda, ponta mais funda + máx(5 m, 0,5 × maior comprimento)). É só ponto de partida: o app de modelagem decide o domínio final.</p>
+    </div>
+    <div class="sec">
+      <h3>Conferências</h3>
+      <ul class="warns" id="warns"></ul>
+    </div>
+    <div class="sec">
+      <h3>Saída</h3>
+      <div class="row">
+        <button class="btn pri" id="expJson">Baixar JSON (PLAXIS 3D)</button>
+        <button class="btn" id="expCsv">Baixar CSV</button>
+        <button class="btn" id="expCopy">Copiar JSON</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" id="impJson">Abrir JSON salvo</button>
+        <button class="btn" id="clearAll">Limpar tudo</button>
+        <input type="file" id="fileJson" accept=".json" hidden>
+      </div>
+      <p class="note">O JSON é o <b>contrato v1</b> lido pelo <b>python/locacao_plaxis3d.py</b> e, na integração, pelo app de modelagem no PLAXIS 3D. Ele também reabre aqui com os padrões.</p>
+      <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Pré-visualizar JSON</summary><pre class="json" id="jsonPrev"></pre></details>
+    </div>
+  </div>
+  </div>
+</aside>
+
+<main>
+  <div class="toolbar">
+    <button class="tool on" data-mode="sel" title="Selecionar e mover">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 1l10 6-4.2 1.1L11 13l-1.8.9-2.2-4.8L3 12z"/></svg>Selecionar <kbd>V</kbd></button>
+    <button class="tool" data-mode="sapata" title="Clique na planta para posicionar sapatas">
+      <svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Sapata <kbd>S</kbd></button>
+    <button class="tool" data-mode="estaca" title="Clique na planta para posicionar estacas">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Estaca <kbd>E</kbd></button>
+    <div class="vsep"></div>
+    <label class="chk"><input type="checkbox" id="snapGrid" checked> grade</label>
+    <input type="number" id="gridStep" value="0.05" step="0.01" min="0.001" title="Passo da grade de captura (m)">
+    <span style="font-size:11px;color:var(--muted)">m</span>
+    <label class="chk"><input type="checkbox" id="snapDxf" checked> captura no DXF</label>
+    <div class="vsep"></div>
+    <button class="tool" id="btnFit" title="Enquadrar (F)">Enquadrar <kbd>F</kbd></button>
+    <button class="tool" id="btnUndo" title="Desfazer (Ctrl+Z)">↶</button>
+    <button class="tool" id="btnRedo" title="Refazer (Ctrl+Y)">↷</button>
+    <button class="tool" id="btnDel" title="Apagar seleção (Del)">Apagar</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="empty">Clique em <b>Sapata</b> ou <b>Estaca</b> e depois na planta,<br>abra um DXF ou cole coordenadas.</div>
+    <div class="legend">
+      <div><span class="swatch" style="background:rgba(21,102,209,.35);border:1px solid var(--accent)"></span>Sapata</div>
+      <div><span class="swatch" style="background:var(--estaca-lt);border:1px solid var(--estaca);border-radius:50%"></span>Estaca</div>
+      <div><span class="swatch" style="border:1px dashed #8a4fd0"></span>Domínio sugerido</div>
+    </div>
+    <div class="status" id="status"><span>X <b id="stX">–</b></span><span>Y <b id="stY">–</b></span><span>local <b id="stL">–</b></span><span id="stSnap"></span><span style="flex:1"></span><span id="stSel"></span></div>
+  </div>
+  <div class="resizer" id="resizer"></div>
+  <div class="tablewrap" id="tablewrap">
+    <div class="tbar"><span class="cnt" id="tCount"></span><input id="tFilter" placeholder="filtrar por nome ou grupo"><span class="note" style="margin:0">Coordenadas globais em m. Cota = z do plano (sapata) ou z do topo (estaca).</span></div>
+    <table class="el"><thead><tr>
+      <th></th><th>Nome</th><th>Tipo</th><th>X (m)</th><th>Y (m)</th><th>Cota z (m)</th>
+      <th>L / D (m)</th><th>W / comp. (m)</th><th>d (m)</th><th>Rot. (°)</th><th>Carga (kN)</th><th>Grupo</th><th></th>
+    </tr></thead><tbody id="tbody"></tbody></table>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Locação de Fundações → PLAXIS 3D  ·  contrato v1
+   Todas as coordenadas internas em metros, sistema GLOBAL do desenho.
+   ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const fmt = (v, n = 3) => (v === null || v === undefined || !isFinite(v)) ? "" : (+v.toFixed(n)).toString();
+const num = s => { if (s === null || s === undefined) return NaN; s = String(s).trim().replace(/\s/g, ""); if (s === "") return NaN; if (s.includes(",") && !s.includes(".")) s = s.replace(",", "."); else if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", "."); return parseFloat(s); };
+const deg = Math.PI / 180;
+let uidSeq = 1;
+const uid = () => "u" + (uidSeq++);
+
+/* ---------------- estado ---------------- */
+const S = {
+  elementos: [],
+  padroes: {
+    sapata: { L: 1.5, W: 1.5, d: 0.5, cz: -1.0, rot: 0, carga: 0 },
+    estaca: { D: 0.4, comp: 12, ztopo: -1.0, carga: 0 }
+  },
+  origem: { modo: "min", x0: 0, y0: 0 },
+  dominio: { margem: null, profundidade: null },
+  projeto: { nome: "Locação" }
+};
+let sel = new Set();
+let mode = "sel";
+let dxf = null;          // { raw, layers, roles, flat, paths, snaps, ext }
+const view = { cx: 0, cy: 0, scale: 40 }; // px por metro
+
+/* ---------------- desfazer ---------------- */
+const hist = [], redoStack = [];
+function snapshot() { return JSON.stringify({ e: S.elementos, o: S.origem, d: S.dominio }); }
+function pushHist() { hist.push(snapshot()); if (hist.length > 200) hist.shift(); redoStack.length = 0; }
+function restore(s) { const o = JSON.parse(s); S.elementos = o.e; S.origem = o.o; S.dominio = o.d; sel.clear(); refreshAll(); }
+function undo() { if (!hist.length) return; redoStack.push(snapshot()); restore(hist.pop()); }
+function redo() { if (!redoStack.length) return; hist.push(snapshot()); restore(redoStack.pop()); }
+
+/* ---------------- elementos ---------------- */
+function nextName(tipo) {
+  const pre = tipo === "sapata" ? "S" : "E";
+  let mx = 0;
+  for (const e of S.elementos) { const m = new RegExp("^" + pre + "(\\d+)$").exec(e.nome); if (m) mx = Math.max(mx, +m[1]); }
+  return pre + (mx + 1);
+}
+function novoElemento(tipo, x, y, extra = {}) {
+  const p = S.padroes[tipo];
+  const e = { id: uid(), nome: extra.nome || nextName(tipo), tipo, x, y, carga: p.carga || 0, grupo: "", fonte: extra.fonte || "clique" };
+  if (tipo === "sapata") Object.assign(e, { L: p.L, W: p.W, d: p.d, cz: p.cz, rot: p.rot });
+  else Object.assign(e, { D: p.D, comp: p.comp, ztopo: p.ztopo });
+  for (const k in extra) if (extra[k] !== undefined && !(typeof extra[k] === "number" && isNaN(extra[k]))) e[k] = extra[k];
+  if (!extra.nome) e.nome = nextName(tipo);
+  return e;
+}
+function ensureFields(e) {
+  const p = S.padroes[e.tipo];
+  if (e.tipo === "sapata") { for (const k of ["L", "W", "d", "cz", "rot"]) if (!isFinite(e[k])) e[k] = p[k]; }
+  else { for (const k of ["D", "comp", "ztopo"]) if (!isFinite(e[k])) e[k] = p[k]; }
+  if (!isFinite(e.carga)) e.carga = 0;
+  if (e.grupo === undefined || e.grupo === null) e.grupo = "";
+  return e;
+}
+function cantosSapata(e) {
+  const c = Math.cos((e.rot || 0) * deg), s = Math.sin((e.rot || 0) * deg), hx = e.L / 2, hy = e.W / 2;
+  return [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([u, v]) => [e.x + u * c - v * s, e.y + u * s + v * c]);
+}
+function raioEnvolvente(e) { return e.tipo === "sapata" ? Math.hypot(e.L, e.W) / 2 : e.D / 2; }
+
+/* ---------------- origem e domínio ---------------- */
+function bbox(list) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of list) {
+    const pts = e.tipo === "sapata" ? cantosSapata(e) : [[e.x - e.D / 2, e.y - e.D / 2], [e.x + e.D / 2, e.y + e.D / 2]];
+    for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  }
+  return isFinite(x0) ? { x0, y0, x1, y1 } : null;
+}
+function origemAtual() {
+  const o = S.origem, b = bbox(S.elementos);
+  if (o.modo === "zero") return { x0: 0, y0: 0 };
+  if (o.modo === "manual") return { x0: +o.x0 || 0, y0: +o.y0 || 0 };
+  if (!b) return { x0: 0, y0: 0 };
+  if (o.modo === "centro") return { x0: Math.round((b.x0 + b.x1) / 2), y0: Math.round((b.y0 + b.y1) / 2) };
+  return { x0: Math.floor(b.x0), y0: Math.floor(b.y0) };
+}
+function dominioSugerido() {
+  const b = bbox(S.elementos); if (!b) return null;
+  const sap = S.elementos.filter(e => e.tipo === "sapata"), est = S.elementos.filter(e => e.tipo === "estaca");
+  const Bmax = sap.length ? Math.max(...sap.map(e => Math.max(e.L, e.W))) : 0;
+  const Dmax = est.length ? Math.max(...est.map(e => e.D)) : 0;
+  const Cmax = est.length ? Math.max(...est.map(e => e.comp)) : 0;
+  const margemAuto = Math.max(2 * Bmax, 10 * Dmax, 5);
+  const margem = isFinite(S.dominio.margem) && S.dominio.margem > 0 ? S.dominio.margem : margemAuto;
+  let prof = 0;
+  if (sap.length) prof = Math.max(prof, Math.max(...sap.map(e => -e.cz + e.d / 2)) + 2 * Bmax);
+  if (est.length) prof = Math.max(prof, Math.max(...est.map(e => -(e.ztopo - e.comp))) + Math.max(5, 0.5 * Cmax));
+  const profAuto = Math.ceil(Math.max(prof, 5));
+  const profundidade = isFinite(S.dominio.profundidade) && S.dominio.profundidade > 0 ? S.dominio.profundidade : profAuto;
+  return { xmin: b.x0 - margem, xmax: b.x1 + margem, ymin: b.y0 - margem, ymax: b.y1 + margem, profundidade, margem, margemAuto, profAuto };
+}
+
+/* ---------------- conferências ---------------- */
+function conferencias() {
+  const W = [], els = S.elementos;
+  const nomes = {};
+  for (const e of els) { const k = (e.nome || "").trim(); if (!k) W.push(`Elemento sem nome (${e.tipo} em ${fmt(e.x, 2)}; ${fmt(e.y, 2)}).`); nomes[k] = (nomes[k] || 0) + 1; }
+  for (const k in nomes) if (k && nomes[k] > 1) W.push(`Nome repetido: “${k}” aparece ${nomes[k]} vezes.`);
+  const sap = els.filter(e => e.tipo === "sapata"), est = els.filter(e => e.tipo === "estaca");
+  for (const e of sap) {
+    if (!(e.L > 0 && e.W > 0 && e.d > 0)) W.push(`${e.nome}: L, W e d precisam ser maiores que zero.`);
+    if (e.cz > 0) W.push(`${e.nome}: cota do plano acima do terreno (z = ${fmt(e.cz)} m).`);
+  }
+  for (const e of est) {
+    if (!(e.D > 0 && e.comp > 0)) W.push(`${e.nome}: D e comprimento precisam ser maiores que zero.`);
+    if (e.ztopo > 0) W.push(`${e.nome}: topo acima do terreno (z = ${fmt(e.ztopo)} m).`);
+  }
+  // sobreposição de sapatas (teste por eixos separadores)
+  let nSob = 0;
+  for (let i = 0; i < sap.length; i++) for (let j = i + 1; j < sap.length; j++) {
+    const a = sap[i], b = sap[j];
+    if (Math.hypot(a.x - b.x, a.y - b.y) > raioEnvolvente(a) + raioEnvolvente(b)) continue;
+    if (polysOverlap(cantosSapata(a), cantosSapata(b))) { if (nSob < 8) W.push(`Sapatas sobrepostas em planta: ${a.nome} e ${b.nome}.`); nSob++; }
+  }
+  if (nSob > 8) W.push(`… mais ${nSob - 8} pares de sapatas sobrepostas.`);
+  // espaçamento de estacas
+  let nEsp = 0; const grid = new Map(), cs = 3;
+  for (const e of est) { const k = Math.floor(e.x / cs) + "," + Math.floor(e.y / cs); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(e); }
+  for (const e of est) {
+    const gx = Math.floor(e.x / cs), gy = Math.floor(e.y / cs);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const o of (grid.get((gx + dx) + "," + (gy + dy)) || [])) {
+      if (o.id <= e.id) continue;
+      const s = Math.hypot(e.x - o.x, e.y - o.y), dref = Math.max(e.D, o.D);
+      if (s < 0.999 * 2.5 * dref) { if (nEsp < 8) W.push(`Estacas ${e.nome} e ${o.nome} a ${fmt(s, 2)} m entre eixos (${fmt(s / dref, 2)} D); a prática usual pede pelo menos 2,5 a 3 D.`); nEsp++; }
+    }
+  }
+  if (nEsp > 8) W.push(`… mais ${nEsp - 8} pares de estacas próximas.`);
+  // sapata sobre estaca (provável mistura de bloco com sapata)
+  return W;
+}
+function polysOverlap(A, B) {
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length], nx = y2 - y1, ny = x1 - x2;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const [x, y] of A) { const p = nx * x + ny * y; a0 = Math.min(a0, p); a1 = Math.max(a1, p); }
+    for (const [x, y] of B) { const p = nx * x + ny * y; b0 = Math.min(b0, p); b1 = Math.max(b1, p); }
+    const tol = 1e-9 * Math.hypot(nx, ny);
+    if (a1 <= b0 + tol || b1 <= a0 + tol) return false;
+  }
+  return true;
+}
+
+/* ---------------- contrato v1 ---------------- */
+function contrato() {
+  const o = origemAtual(), dom = dominioSugerido();
+  const r = v => +(+v).toFixed(4);
+  const sapatas = [], estacas = [];
+  for (const e of S.elementos) {
+    if (e.tipo === "sapata") sapatas.push({
+      nome: e.nome, x: r(e.x - o.x0), y: r(e.y - o.y0), x_global: r(e.x), y_global: r(e.y),
+      cz: r(e.cz), L: r(e.L), W: r(e.W), d: r(e.d), B: r(Math.min(e.L, e.W)), rot_graus: r(e.rot || 0),
+      cantos: cantosSapata(e).map(([x, y]) => [r(x - o.x0), r(y - o.y0)]),
+      carga_kN: r(e.carga || 0), grupo: e.grupo || ""
+    });
+    else estacas.push({
+      nome: e.nome, x: r(e.x - o.x0), y: r(e.y - o.y0), x_global: r(e.x), y_global: r(e.y),
+      z_topo: r(e.ztopo), comprimento: r(e.comp), z_ponta: r(e.ztopo - e.comp), D: r(e.D),
+      carga_kN: r(e.carga || 0), grupo: e.grupo || ""
+    });
+  }
+  const d = dom ? { xmin: r(dom.xmin - o.x0), xmax: r(dom.xmax - o.x0), ymin: r(dom.ymin - o.y0), ymax: r(dom.ymax - o.y0), profundidade: r(dom.profundidade), folga_lateral: r(dom.margem) } : null;
+  return {
+    formato: "locacao-fundacoes-plaxis3d", versao: 1, gerado_em: new Date().toISOString(),
+    projeto: { nome: S.projeto.nome },
+    unidades: { comprimento: "m", forca: "kN", angulo: "graus" },
+    convencoes: {
+      z: "z = 0 na superficie do terreno; negativo para baixo (profundidade = -z)",
+      sapata: "cz = z do plano da sapata; L em x e W em y antes da rotacao; rot_graus anti-horario a partir de x; cantos ja rotacionados (coordenadas locais)",
+      estaca: "vertical; topo em (x, y, z_topo) e ponta em (x, y, z_ponta = z_topo - comprimento)",
+      coordenadas: "x, y locais = globais - origem_global"
+    },
+    origem_global: { x: r(o.x0), y: r(o.y0) },
+    dominio_sugerido: d,
+    sapatas, estacas,
+    app: { padroes: S.padroes, origem: S.origem, dominio: S.dominio }
+  };
+}
+function carregarContrato(obj) {
+  if (!obj || obj.formato !== "locacao-fundacoes-plaxis3d") throw new Error("JSON não é um contrato de locação (campo formato).");
+  const og = obj.origem_global || { x: 0, y: 0 };
+  const els = [];
+  for (const s of obj.sapatas || []) els.push(ensureFields({ id: uid(), tipo: "sapata", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, L: s.L, W: s.W, d: s.d, cz: s.cz, rot: s.rot_graus || 0, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
+  for (const s of obj.estacas || []) els.push(ensureFields({ id: uid(), tipo: "estaca", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, D: s.D, comp: s.comprimento, ztopo: s.z_topo, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
+  pushHist();
+  S.elementos = els;
+  if (obj.app) { if (obj.app.padroes) S.padroes = obj.app.padroes; if (obj.app.origem) S.origem = obj.app.origem; if (obj.app.dominio) S.dominio = obj.app.dominio; }
+  if (obj.projeto && obj.projeto.nome) S.projeto.nome = obj.projeto.nome;
+  sel.clear(); loadDefaultsUI(); refreshAll(); fit();
+  return els.length;
+}
+
+/* =====================================================================
+   DXF: leitura própria (sem biblioteca externa)
+   ===================================================================== */
+function parseDXF(text) {
+  const L = text.split(/\r\n|\r|\n/);
+  const pairs = [];
+  for (let i = 0; i + 1 < L.length; i += 2) { const c = parseInt(L[i], 10); if (isNaN(c)) { i -= 1; continue; } pairs.push([c, L[i + 1]]); }
+  const out = { header: {}, layers: {}, blocks: {}, entities: [] };
+  let i = 0;
+  const next = () => pairs[i++];
+  function readEntity(type, list) {
+    // lê pares até o próximo código 0
+    const e = { type, layer: "0", v: [] }; let cur = null;
+    while (i < pairs.length && pairs[i][0] !== 0) {
+      const [c, val] = next();
+      switch (c) {
+        case 8: e.layer = val.trim(); break;
+        case 2: e.name = val.trim(); break;
+        case 1: e.text = (e.text || "") + val; break;
+        case 3: e.text = (e.text || "") + val; break;
+        case 10: cur = { x: +val, y: 0, b: 0 }; e.v.push(cur); break;
+        case 20: if (cur) cur.y = +val; break;
+        case 11: e.x2 = +val; break;
+        case 21: e.y2 = +val; break;
+        case 40: e.r = +val; break;
+        case 41: e.sx = +val; break;
+        case 42: if (type === "LWPOLYLINE" && cur) cur.b = +val; else e.sy = +val; break;
+        case 50: e.a1 = +val; break;
+        case 51: e.a2 = +val; break;
+        case 70: e.flags = parseInt(val, 10); break;
+        case 62: e.color = parseInt(val, 10); break;
+        case 210: e.ex = +val; break; case 220: e.ey = +val; break; case 230: e.ez = +val; break;
+      }
+    }
+    list.push(e);
+    return e;
+  }
+  function readEntities(list, endTag) {
+    let poly = null;
+    while (i < pairs.length) {
+      const [c, val] = pairs[i];
+      if (c !== 0) { i++; continue; }
+      const t = val.trim();
+      if (t === endTag || t === "ENDSEC") return t;
+      i++;
+      if (t === "VERTEX" && poly) { const tmp = []; const v = readEntity("VERTEX", tmp); if (v.v[0] && !(v.flags & 16)) poly.v.push({ x: v.v[0].x, y: v.v[0].y, b: v.sy || 0 }); continue; }
+      if (t === "SEQEND") { const tmp = []; readEntity("SEQEND", tmp); poly = null; continue; }
+      const e = readEntity(t, list);
+      if (t === "POLYLINE") { e.v = []; poly = e; }
+    }
+    return null;
+  }
+  while (i < pairs.length) {
+    const [c, val] = next();
+    if (c === 0 && val.trim() === "SECTION") {
+      const [, nm] = next(); const name = nm.trim();
+      if (name === "HEADER") {
+        let key = null;
+        while (i < pairs.length) { const [c2, v2] = next(); if (c2 === 0 && v2.trim() === "ENDSEC") break; if (c2 === 9) key = v2.trim(); else if (key && (c2 === 70 || c2 === 1)) { out.header[key] = v2.trim(); } }
+      } else if (name === "TABLES") {
+        let inLayer = false;
+        while (i < pairs.length) {
+          const [c2, v2] = next(); const t = v2.trim();
+          if (c2 === 0 && t === "ENDSEC") break;
+          if (c2 === 0) inLayer = (t === "LAYER");
+          else if (inLayer && c2 === 2) out.layers[t] = out.layers[t] || { color: 7 };
+          else if (inLayer && c2 === 62) { const ks = Object.keys(out.layers); if (ks.length) out.layers[ks[ks.length - 1]].color = Math.abs(parseInt(t, 10)); }
+        }
+      } else if (name === "BLOCKS") {
+        while (i < pairs.length) {
+          const [c2, v2] = pairs[i];
+          if (c2 === 0 && v2.trim() === "ENDSEC") { i++; break; }
+          if (c2 === 0 && v2.trim() === "BLOCK") {
+            i++; const tmp = []; const b = readEntity("BLOCK", tmp);
+            const blk = { name: b.name, base: b.v[0] || { x: 0, y: 0 }, ents: [] };
+            readEntities(blk.ents, "ENDBLK");
+            if (pairs[i] && pairs[i][1].trim() === "ENDBLK") { i++; const t2 = []; readEntity("ENDBLK", t2); }
+            if (blk.name) out.blocks[blk.name] = blk;
+            continue;
+          }
+          i++;
+        }
+      } else if (name === "ENTITIES") {
+        readEntities(out.entities, "ENDSEC"); if (pairs[i] && pairs[i][1].trim() === "ENDSEC") i++;
+      } else {
+        while (i < pairs.length) { const [c2, v2] = next(); if (c2 === 0 && v2.trim() === "ENDSEC") break; }
+      }
+    }
+  }
+  return out;
+}
+
+/* achata blocos (INSERT) em entidades simples, em metros */
+function flattenDXF(raw, unit) {
+  const flat = [];   // {k:'seg'|'circle'|'poly'|'text'|'pt', layer, ...}
+  const inserts = [];
+  function tf(T, x, y) { return [T.a * x + T.c * y + T.e, T.b * x + T.d * y + T.f]; }
+  function mul(A, B) { return { a: A.a * B.a + A.c * B.b, b: A.b * B.a + A.d * B.b, c: A.a * B.c + A.c * B.d, d: A.b * B.c + A.d * B.d, e: A.a * B.e + A.c * B.f + A.e, f: A.b * B.e + A.d * B.f + A.f }; }
+  const I0 = { a: unit, b: 0, c: 0, d: unit, e: 0, f: 0 };
+  function bulgePts(p1, p2, b, out) {
+    if (!b) return;
+    const th = 4 * Math.atan(b), dx = p2.x - p1.x, dy = p2.y - p1.y, ch = Math.hypot(dx, dy); if (ch < 1e-12) return;
+    const r = ch / (2 * Math.sin(th / 2)), mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2, h = r * Math.cos(th / 2);
+    const cx = mx - h * dy / ch, cy = my + h * dx / ch;
+    const a0 = Math.atan2(p1.y - cy, p1.x - cx), n = Math.max(4, Math.ceil(Math.abs(th) / (10 * deg)));
+    const R = Math.abs(r);
+    for (let k = 1; k < n; k++) { const a = a0 + th * k / n; out.push({ x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }); }
+  }
+  function walk(ents, T, layerIn, depth, insRef) {
+    if (depth > 10) return;
+    const sc = Math.sqrt(Math.abs(T.a * T.d - T.b * T.c));
+    const mir = (T.a * T.d - T.b * T.c) < 0;
+    for (const e of ents) {
+      let layer = e.layer; if (layer === "0" && layerIn) layer = layerIn;
+      const ocsFlip = (e.ez !== undefined && e.ez < 0); // extrusão (0,0,-1): espelha x
+      const P = (x, y) => tf(T, ocsFlip ? -x : x, y);
+      switch (e.type) {
+        case "LINE": if (e.v[0]) { const [x1, y1] = P(e.v[0].x, e.v[0].y), [x2, y2] = P(e.x2, e.y2); flat.push({ k: "seg", layer, pts: [[x1, y1], [x2, y2]], ins: insRef }); } break;
+        case "CIRCLE": if (e.v[0]) { const [x, y] = P(e.v[0].x, e.v[0].y); flat.push({ k: "circle", layer, x, y, r: e.r * sc, ins: insRef }); } break;
+        case "ARC": if (e.v[0]) {
+          let a1 = e.a1 || 0, a2 = e.a2 || 0; if (a2 < a1) a2 += 360;
+          const n = Math.max(6, Math.ceil((a2 - a1) / 8)), pts = [];
+          for (let k = 0; k <= n; k++) { const a = (a1 + (a2 - a1) * k / n) * deg; pts.push(P(e.v[0].x + e.r * Math.cos(a), e.v[0].y + e.r * Math.sin(a))); }
+          flat.push({ k: "poly", layer, pts, closed: false, ins: insRef });
+        } break;
+        case "LWPOLYLINE": case "POLYLINE": {
+          if (e.type === "POLYLINE" && (e.flags & (16 | 64))) break; // malhas 3D: ignorar
+          const vs = e.v; if (vs.length < 2) break;
+          const closed = !!(e.flags & 1);
+          const raw = [];
+          for (let k = 0; k < vs.length; k++) { raw.push(vs[k]); const nx = vs[(k + 1) % vs.length]; if (k < vs.length - 1 || closed) bulgePts(vs[k], nx, vs[k].b, raw); }
+          const hasBulge = vs.some(v => v.b);
+          const pts = raw.map(p => P(p.x, p.y));
+          flat.push({ k: "poly", layer, pts, closed, bulge: hasBulge, nv: vs.length, ins: insRef });
+        } break;
+        case "SPLINE": if (e.v.length > 1) flat.push({ k: "poly", layer, pts: e.v.map(p => P(p.x, p.y)), closed: !!(e.flags & 1), ins: insRef }); break;
+        case "POINT": if (e.v[0]) { const [x, y] = P(e.v[0].x, e.v[0].y); flat.push({ k: "pt", layer, x, y, ins: insRef }); } break;
+        case "TEXT": case "MTEXT": case "ATTRIB": if (e.v[0] && e.text) {
+          const [x, y] = P(e.v[0].x, e.v[0].y);
+          let t = e.text.replace(/\\[PpNn]/g, " ").replace(/\\[A-Za-z][^;\\]*;/g, "").replace(/\\[A-Za-z]/g, "").replace(/[{}]/g, "").replace(/%%[cC]/g, "Ø").replace(/%%[dD]/g, "°").replace(/%%[pP]/g, "±").trim();
+          let rot = e.a1 || 0;
+          if (e.type === "MTEXT") rot = (e.x2 !== undefined && (e.x2 || e.y2)) ? Math.atan2(e.y2 || 0, e.x2) / deg : (e.a1 || 0) / deg;
+          if (t) flat.push({ k: "text", layer, x, y, h: (e.r || 0.25) * sc, t, rot, ins: insRef });
+        } break;
+        case "INSERT": {
+          const b = raw.blocks[e.name]; if (!e.v[0]) break;
+          const sx = isFinite(e.sx) && e.sx ? e.sx : 1, sy = isFinite(e.sy) && e.sy ? e.sy : 1, a = (e.a1 || 0) * deg;
+          const ix = e.v[0].x;
+          const base = b ? b.base : { x: 0, y: 0 };
+          const M = { a: Math.cos(a) * sx, b: Math.sin(a) * sx, c: -Math.sin(a) * sy, d: Math.cos(a) * sy, e: 0, f: 0 };
+          M.e = ix - (M.a * base.x + M.c * base.y); M.f = e.v[0].y - (M.b * base.x + M.d * base.y);
+          const T2 = mul(T, ocsFlip ? mul({ a: -1, b: 0, c: 0, d: 1, e: 0, f: 0 }, M) : M);
+          const [px, py] = P(ix, e.v[0].y);
+          const ref = insRef || { id: inserts.length, name: e.name, layer, x: px, y: py };
+          if (!insRef) inserts.push(ref);
+          if (depth === 0) flat.push({ k: "ins", layer, x: px, y: py, name: e.name, ins: ref });
+          if (b) walk(b.ents, T2, layer, depth + 1, ref);
+        } break;
+      }
+    }
+  }
+  walk(raw.entities, I0, null, 0, null);
+  return { flat, inserts };
+}
+
+const ACI = { 1: "#d62728", 2: "#c9a400", 3: "#2ca02c", 4: "#17a3b8", 5: "#1f4fd6", 6: "#b02ab0", 7: "#3b4252", 8: "#808080", 9: "#a0a0a0" };
+const ROLE_NAMES = { fundo: "só desenho", estacas: "Estacas (círculos)", sapatas: "Sapatas (retângulos)", pontos: "Pontos (blocos)", rotulos: "Rótulos (textos)", oculto: "ocultar" };
+function guessRole(name) {
+  const n = name.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/ESTAC|PILE|STAKE/.test(n)) return "estacas";
+  if (/SAPAT|FOOT/.test(n)) return "sapatas";
+  if (/TEXT|TXT|NOME|ROTUL|LABEL|IDENT/.test(n)) return "rotulos";
+  if (/COTA|DIM|HACH|HATCH|DEFPOINT/.test(n)) return "oculto";
+  return "fundo";
+}
+function guessUnit(raw) {
+  const u = parseInt(raw.header["$INSUNITS"] || "0", 10);
+  const map = { 1: 0.0254, 2: 0.3048, 4: 0.001, 5: 0.01, 6: 1 };
+  if (map[u]) return { unit: map[u], fonte: "cabeçalho do DXF ($INSUNITS = " + u + ")" };
+  // heurística pelo raio típico dos círculos
+  const rs = [];
+  const scan = ents => { for (const e of ents) if (e.type === "CIRCLE" && e.r > 0) rs.push(e.r); };
+  scan(raw.entities); for (const b of Object.values(raw.blocks)) scan(b.ents);
+  if (rs.length) {
+    rs.sort((a, b) => a - b); const med = rs[Math.floor(rs.length / 2)];
+    if (med > 60) return { unit: 0.001, fonte: "palpite: raio típico dos círculos ≈ " + fmt(med, 1) + " (milímetros?)" };
+    if (med > 6) return { unit: 0.01, fonte: "palpite: raio típico dos círculos ≈ " + fmt(med, 1) + " (centímetros?)" };
+    return { unit: 1, fonte: "palpite: raio típico dos círculos ≈ " + fmt(med, 2) + " (metros?)" };
+  }
+  return { unit: 1, fonte: "sem unidade no arquivo; confira" };
+}
+function buildDXF(raw, unit) {
+  const { flat, inserts } = flattenDXF(raw, unit);
+  const counts = {};
+  for (const f of flat) { counts[f.layer] = counts[f.layer] || { n: 0, circ: 0, rect: 0, ins: 0, txt: 0 }; const c = counts[f.layer]; c.n++; if (f.k === "circle") c.circ++; if (f.k === "poly" && isRect(f)) c.rect++; if (f.k === "ins") c.ins++; if (f.k === "text") c.txt++; }
+  const layers = Object.keys(counts).sort((a, b) => a.localeCompare(b, "pt"));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const addExt = (x, y) => { if (!isFinite(x) || !isFinite(y)) return; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+  for (const f of flat) { if (f.pts) for (const p of f.pts) addExt(p[0], p[1]); else if (f.k === "circle") { addExt(f.x - f.r, f.y - f.r); addExt(f.x + f.r, f.y + f.r); } else addExt(f.x, f.y); }
+  return { flat, inserts, counts, layers, ext: isFinite(x0) ? { x0, y0, x1, y1 } : null };
+}
+function isRect(f) {
+  if (f.k !== "poly" || f.bulge) return false;
+  let p = f.pts.slice();
+  if (p.length >= 2) { const a = p[0], b = p[p.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6 * (1 + Math.abs(a[0]))) p.pop(); }
+  if (!f.closed && f.pts.length !== 5) return false;
+  // remove vértices colineares
+  const q = [];
+  for (let k = 0; k < p.length; k++) {
+    const A = p[(k - 1 + p.length) % p.length], B = p[k], C = p[(k + 1) % p.length];
+    const cr = (B[0] - A[0]) * (C[1] - B[1]) - (B[1] - A[1]) * (C[0] - B[0]);
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]) * Math.hypot(C[0] - B[0], C[1] - B[1]);
+    if (l > 0 && Math.abs(cr) / l > 1e-4) q.push(B);
+  }
+  if (q.length !== 4) return false;
+  for (let k = 0; k < 4; k++) {
+    const A = q[k], B = q[(k + 1) % 4], C = q[(k + 2) % 4];
+    const u = [B[0] - A[0], B[1] - A[1]], v = [C[0] - B[0], C[1] - B[1]];
+    const c = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v));
+    if (Math.abs(c) > Math.sin(2 * deg)) return false;
+  }
+  f._rect = q; return true;
+}
+function rectParams(q) {
+  const cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+  const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1]], e2 = [q[2][0] - q[1][0], q[2][1] - q[1][1]];
+  let l1 = Math.hypot(...e1), l2 = Math.hypot(...e2);
+  let a = Math.atan2(e1[1], e1[0]) / deg; // ângulo do lado 1
+  // normaliza: rotação em (-45, 45]; L acompanha o eixo mais próximo de x
+  let rot = ((a % 90) + 90) % 90; if (rot > 45) rot -= 90;
+  const dAng = Math.abs(((a - rot) % 180 + 180) % 180); // 0 → lado1 ~ x; 90 → lado1 ~ y
+  let L = l1, W = l2; if (Math.abs(dAng - 90) < 1) { L = l2; W = l1; }
+  rot = Math.round(rot * 1000) / 1000;
+  return { x: cx, y: cy, L, W, rot };
+}
+function pointInPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
+
+function detectar() {
+  if (!dxf) return;
+  const roles = dxf.roles, ptTipo = $("dxfPtTipo").value;
+  const novos = [];
+  const tol = 0.01; // 1 cm
+  // estacas: círculos
+  const circs = dxf.flat.filter(f => f.k === "circle" && roles[f.layer] === "estacas" && f.r > 0);
+  circs.sort((a, b) => b.r - a.r);
+  const used = [];
+  for (const c of circs) {
+    if (used.some(u => Math.hypot(u.x - c.x, u.y - c.y) < Math.max(tol, 0.05 * u.r))) continue; // concêntrico
+    used.push(c);
+    novos.push(novoElemento("estaca", c.x, c.y, { D: 2 * c.r, fonte: "dxf" , nome: "?" }));
+  }
+  // sapatas: retângulos fechados
+  const rects = dxf.flat.filter(f => f.k === "poly" && roles[f.layer] === "sapatas" && isRect(f)).map(f => ({ f, p: rectParams(f._rect), area: 0 }));
+  for (const r of rects) r.area = r.p.L * r.p.W;
+  rects.sort((a, b) => b.area - a.area);
+  const keep = [];
+  for (const r of rects) {
+    if (keep.some(k => pointInPoly(r.p.x, r.p.y, k.f._rect) && k.area > r.area * 1.0001)) continue; // dentro de outro maior (pilar)
+    if (keep.some(k => Math.hypot(k.p.x - r.p.x, k.p.y - r.p.y) < tol && Math.abs(k.area - r.area) < 1e-6)) continue; // duplicado
+    keep.push(r);
+    novos.push(novoElemento("sapata", r.p.x, r.p.y, { L: r.p.L, W: r.p.W, rot: r.p.rot, fonte: "dxf", nome: "?" }));
+  }
+  // pontos: inserts e POINT
+  for (const f of dxf.flat) {
+    if ((f.k === "ins" || f.k === "pt") && roles[f.layer] === "pontos") {
+      if (novos.some(n => Math.hypot(n.x - f.x, n.y - f.y) < tol)) continue;
+      novos.push(novoElemento(ptTipo, f.x, f.y, { fonte: "dxf", nome: "?" }));
+    }
+  }
+  // nomes pelos rótulos
+  const txts = dxf.flat.filter(f => f.k === "text" && roles[f.layer] === "rotulos");
+  const usados = new Set();
+  let nomeados = 0;
+  // ordena candidatos (elemento, texto) por distância e atribui de forma gulosa
+  const cand = [];
+  for (let i = 0; i < novos.length; i++) {
+    const e = novos[i], R = raioEnvolvente(e), lim = Math.max(3 * R, 1.0);
+    for (let j = 0; j < txts.length; j++) { const t = txts[j], d = Math.hypot(t.x - e.x, t.y - e.y); if (d <= lim) cand.push([d / lim, i, j]); }
+  }
+  cand.sort((a, b) => a[0] - b[0]);
+  const feito = new Set();
+  for (const [, i, j] of cand) { if (feito.has(i) || usados.has(j)) continue; novos[i].nome = txts[j].t.split(/\s+/)[0].slice(0, 24); feito.add(i); usados.add(j); nomeados++; }
+  // ordena por posição (de cima para baixo, esquerda para direita) para numerar
+  novos.sort((a, b) => (Math.round(b.y * 2) - Math.round(a.y * 2)) || (a.x - b.x));
+  pushHist();
+  if ($("dxfReplace").value === "1") S.elementos = S.elementos.filter(e => e.fonte !== "dxf");
+  for (const e of novos) { if (e.nome === "?") e.nome = nextName(e.tipo); S.elementos.push(e); }
+  sel = new Set(novos.map(e => e.id));
+  refreshAll();
+  const ns = novos.filter(e => e.tipo === "sapata").length, ne = novos.length - ns;
+  $("dxfResult").innerHTML = `<b>${ns}</b> sapatas e <b>${ne}</b> estacas detectadas` + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : " Confira os papéis das camadas e a unidade.");
+  toast(`${novos.length} elementos detectados no DXF`);
+}
+
+/* caminhos (Path2D) e pontos de captura do DXF */
+function prepDXFRender() {
+  if (!dxf) return;
+  dxf.paths = {}; const snaps = [];
+  const rx = dxf.ext ? Math.round((dxf.ext.x0 + dxf.ext.x1) / 2) : 0, ry = dxf.ext ? Math.round((dxf.ext.y0 + dxf.ext.y1) / 2) : 0;
+  dxf.ref = [rx, ry];
+  for (const f of dxf.flat) {
+    const role = dxf.roles[f.layer]; if (role === "oculto") continue;
+    const P = dxf.paths[f.layer] || (dxf.paths[f.layer] = new Path2D());
+    if (f.k === "seg" || f.k === "poly") {
+      P.moveTo(f.pts[0][0] - rx, f.pts[0][1] - ry); for (let k = 1; k < f.pts.length; k++) P.lineTo(f.pts[k][0] - rx, f.pts[k][1] - ry); if (f.closed) P.closePath();
+      if (f.k === "seg") { snaps.push([f.pts[0][0], f.pts[0][1], "extremidade"], [f.pts[1][0], f.pts[1][1], "extremidade"]); }
+      else { if (f.pts.length <= 64) for (const p of f.pts) snaps.push([p[0], p[1], "vértice"]); if (isRect(f)) { const r = rectParams(f._rect); snaps.push([r.x, r.y, "centro do retângulo"]); } }
+    } else if (f.k === "circle") { P.moveTo(f.x + f.r - rx, f.y - ry); P.arc(f.x - rx, f.y - ry, f.r, 0, 2 * Math.PI); snaps.push([f.x, f.y, "centro do círculo"]); }
+    else if (f.k === "ins") snaps.push([f.x, f.y, "inserção de bloco"]);
+    else if (f.k === "pt") snaps.push([f.x, f.y, "ponto"]);
+  }
+  // índice espacial simples
+  const ext = dxf.ext; const span = ext ? Math.max(ext.x1 - ext.x0, ext.y1 - ext.y0, 1) : 1;
+  const cs = span / 200; const g = new Map();
+  for (const s of snaps) { const k = Math.floor(s[0] / cs) + "," + Math.floor(s[1] / cs); if (!g.has(k)) g.set(k, []); g.get(k).push(s); }
+  dxf.snapIdx = { g, cs };
+  dxf.texts = dxf.flat.filter(f => f.k === "text" && dxf.roles[f.layer] !== "oculto");
+}
+function snapDXF(x, y, radW) {
+  if (!dxf || !dxf.snapIdx || !$("snapDxf").checked || $("dxfShow").value === "0") return null;
+  const { g, cs } = dxf.snapIdx, r = Math.ceil(radW / cs);
+  const gx = Math.floor(x / cs), gy = Math.floor(y / cs);
+  let best = null, bd = radW;
+  const prio = { "centro do círculo": 0, "centro do retângulo": 0, "inserção de bloco": 0.15, "ponto": 0.15, "vértice": 0.4, "extremidade": 0.4 };
+  if (r > 40) return null;
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (const s of (g.get((gx + i) + "," + (gy + j)) || [])) {
+    const d = Math.hypot(s[0] - x, s[1] - y) * (1 + prio[s[2]]); if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+
+/* =====================================================================
+   Desenho no canvas
+   ===================================================================== */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  const r = $("stage").getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw();
+}
+const toScr = (x, y) => [(x - view.cx) * view.scale + W / 2, H / 2 - (y - view.cy) * view.scale];
+const toW = (sx, sy) => [(sx - W / 2) / view.scale + view.cx, (H / 2 - sy) / view.scale + view.cy];
+let hover = null, ghost = null, boxSel = null, snapInfo = null;
+let raf = 0;
+function draw() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+function niceStep(px) { const w = px / view.scale; const p = Math.pow(10, Math.floor(Math.log10(w))); for (const m of [1, 2, 5, 10]) if (m * p >= w) return m * p; return 10 * p; }
+function render() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  // grade
+  const st = niceStep(60), [wx0, wy1] = toW(0, 0), [wx1, wy0] = toW(W, H);
+  ctx.lineWidth = 1;
+  for (const [step, col] of [[st / 5, "rgba(21,102,209,0.045)"], [st, "rgba(21,102,209,0.11)"]]) {
+    if (step * view.scale < 6) continue;
+    ctx.strokeStyle = col; ctx.beginPath();
+    for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) { const sx = Math.round(toScr(x, 0)[0]) + 0.5; ctx.moveTo(sx, 0); ctx.lineTo(sx, H); }
+    for (let y = Math.ceil(wy0 / step) * step; y <= wy1; y += step) { const sy = Math.round(toScr(0, y)[1]) + 0.5; ctx.moveTo(0, sy); ctx.lineTo(W, sy); }
+    ctx.stroke();
+  }
+  // escala gráfica
+  ctx.fillStyle = "#5a6f8c"; ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+  const sbPx = st * view.scale; ctx.fillRect(14, H - 40, sbPx, 3); ctx.fillText(fmt(st, 3) + " m", 14, H - 46);
+
+  // DXF
+  if (dxf && dxf.paths && $("dxfShow").value !== "0") {
+    const [rx, ry] = dxf.ref || [0, 0];
+    ctx.save(); ctx.setTransform(dpr * view.scale, 0, 0, -dpr * view.scale, dpr * (W / 2 - (view.cx - rx) * view.scale), dpr * (H / 2 + (view.cy - ry) * view.scale));
+    ctx.lineWidth = 1 / view.scale;
+    for (const ly in dxf.paths) {
+      const role = dxf.roles[ly];
+      const col = (dxf.raw.layers[ly] && ACI[dxf.raw.layers[ly].color]) || "#3b4252";
+      ctx.strokeStyle = role === "fundo" ? "rgba(70,80,100,0.45)" : col;
+      ctx.globalAlpha = role === "fundo" ? 1 : 0.9;
+      ctx.stroke(dxf.paths[ly]);
+    }
+    ctx.restore();
+    // textos (só quando legíveis)
+    if (dxf.texts && dxf.texts.length < 6000) {
+      ctx.fillStyle = "rgba(60,70,90,0.75)";
+      for (const t of dxf.texts) {
+        const hp = t.h * view.scale; if (hp < 6) continue;
+        const [sx, sy] = toScr(t.x, t.y); if (sx < -200 || sx > W + 200 || sy < -50 || sy > H + 50) continue;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(-t.rot * deg); ctx.font = Math.min(hp, 40) + "px sans-serif"; ctx.fillText(t.t, 0, 0); ctx.restore();
+      }
+    }
+  }
+  // domínio sugerido
+  const dom = dominioSugerido();
+  if (dom) {
+    const [a, b] = toScr(dom.xmin, dom.ymax), [c, d] = toScr(dom.xmax, dom.ymin);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = "#8a4fd0"; ctx.lineWidth = 1.2; ctx.strokeRect(a, b, c - a, d - b); ctx.setLineDash([]);
+    ctx.fillStyle = "#8a4fd0"; ctx.fillText("domínio sugerido", a + 4, b + 13);
+  }
+  // origem local
+  const o = origemAtual(); { const [ox, oy] = toScr(o.x0, o.y0); if (ox > -20 && ox < W + 20 && oy > -20 && oy < H + 20) {
+    ctx.strokeStyle = "#b3261e"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + 34, oy); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - 34); ctx.stroke();
+    ctx.fillStyle = "#b3261e"; ctx.fillText("x", ox + 37, oy + 4); ctx.fillText("y", ox - 3, oy - 38); ctx.fillText("0 local", ox + 4, oy + 14); } }
+
+  // elementos
+  const showLbl = view.scale > 6;
+  for (const e of S.elementos) drawEl(e, sel.has(e.id), hover === e.id, showLbl);
+  if (ghost) { ctx.globalAlpha = 0.5; drawEl(ghost, false, false, false); ctx.globalAlpha = 1; }
+  // captura
+  if (snapInfo) { const [sx, sy] = toScr(snapInfo[0], snapInfo[1]); ctx.strokeStyle = "#e07b00"; ctx.lineWidth = 1.6; ctx.strokeRect(sx - 6, sy - 6, 12, 12); }
+  // seleção por janela
+  if (boxSel) { ctx.fillStyle = "rgba(21,102,209,0.08)"; ctx.strokeStyle = "rgb(21,102,209)"; ctx.lineWidth = 1; const x = Math.min(boxSel.x0, boxSel.x1), y = Math.min(boxSel.y0, boxSel.y1); ctx.fillRect(x, y, Math.abs(boxSel.x1 - boxSel.x0), Math.abs(boxSel.y1 - boxSel.y0)); ctx.strokeRect(x + .5, y + .5, Math.abs(boxSel.x1 - boxSel.x0), Math.abs(boxSel.y1 - boxSel.y0)); }
+  $("empty").style.display = (S.elementos.length || dxf) ? "none" : "grid";
+}
+function drawEl(e, isSel, isHov, lbl) {
+  const blue = "rgb(21,102,209)", green = "#0e7a5a";
+  if (e.tipo === "sapata") {
+    const pts = cantosSapata(e).map(p => toScr(p[0], p[1]));
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.closePath();
+    ctx.fillStyle = isSel ? "rgba(21,102,209,0.45)" : "rgba(21,102,209,0.22)"; ctx.fill();
+    ctx.strokeStyle = blue; ctx.lineWidth = isSel ? 2.4 : (isHov ? 2 : 1.3); ctx.stroke();
+  } else {
+    const [sx, sy] = toScr(e.x, e.y), r = Math.max(2.5, e.D / 2 * view.scale);
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, 2 * Math.PI);
+    ctx.fillStyle = isSel ? "rgba(14,122,90,0.5)" : "rgba(14,122,90,0.22)"; ctx.fill();
+    ctx.strokeStyle = green; ctx.lineWidth = isSel ? 2.4 : (isHov ? 2 : 1.3); ctx.stroke();
+  }
+  const [sx, sy] = toScr(e.x, e.y);
+  ctx.fillStyle = e.tipo === "sapata" ? blue : green; ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 2 * Math.PI); ctx.fill();
+  if (lbl && (S.elementos.length < 800 || view.scale > 25)) {
+    ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily; ctx.fillStyle = "#14233b";
+    const off = (e.tipo === "sapata" ? 0 : Math.max(3, e.D / 2 * view.scale)) + 3;
+    ctx.fillText(e.nome, sx + off, sy - off);
+  }
+}
+
+/* ---------------- interação ---------------- */
+let drag = null, spaceDown = false, lastMouse = null;
+function hitTest(x, y) {
+  const tolW = 5 / view.scale;
+  for (let k = S.elementos.length - 1; k >= 0; k--) {
+    const e = S.elementos[k];
+    if (e.tipo === "estaca") { if (Math.hypot(x - e.x, y - e.y) <= Math.max(e.D / 2, 4 / view.scale) + tolW) return e; }
+    else if (pointInPoly(x, y, cantosSapata(e))) return e;
+  }
+  return null;
+}
+function snapped(x, y, excludeIds) {
+  snapInfo = null;
+  const s = snapDXF(x, y, 12 / view.scale);
+  if (s) { snapInfo = s; return [s[0], s[1], s[2]]; }
+  if ($("snapGrid").checked) { const g = +$("gridStep").value || 0; if (g > 0) return [Math.round(x / g) * g, Math.round(y / g) * g, null]; }
+  return [x, y, null];
+}
+function mousePos(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+cv.addEventListener("contextmenu", ev => ev.preventDefault());
+cv.addEventListener("mousedown", ev => {
+  const [sx, sy] = mousePos(ev), [wx, wy] = toW(sx, sy);
+  if (ev.button === 1 || ev.button === 2 || spaceDown) { drag = { kind: "pan", sx, sy, cx: view.cx, cy: view.cy }; cv.style.cursor = "grabbing"; ev.preventDefault(); return; }
+  if (ev.button !== 0) return;
+  if (mode === "sapata" || mode === "estaca") {
+    const [x, y] = snapped(wx, wy);
+    pushHist(); const e = novoElemento(mode, x, y); S.elementos.push(e); sel = new Set([e.id]); refreshAll(); return;
+  }
+  const h = hitTest(wx, wy);
+  if (h) {
+    if (ev.shiftKey || ev.ctrlKey) { sel.has(h.id) ? sel.delete(h.id) : sel.add(h.id); refreshAll(); return; }
+    if (!sel.has(h.id)) sel = new Set([h.id]);
+    drag = { kind: "move", wx, wy, ref: h, orig: S.elementos.filter(e => sel.has(e.id)).map(e => [e, e.x, e.y]), moved: false, snap0: hist.length };
+    refreshAll(false);
+  } else {
+    if (!ev.shiftKey && !ev.ctrlKey) sel.clear();
+    drag = { kind: "box", add: ev.shiftKey || ev.ctrlKey, base: new Set(sel) }; boxSel = { x0: sx, y0: sy, x1: sx, y1: sy };
+    refreshAll(false);
+  }
+});
+window.addEventListener("mousemove", ev => {
+  const [sx, sy] = mousePos(ev), [wx, wy] = toW(sx, sy); lastMouse = [sx, sy];
+  const o = origemAtual();
+  $("stX").textContent = fmt(wx, 3); $("stY").textContent = fmt(wy, 3); $("stL").textContent = fmt(wx - o.x0, 2) + " ; " + fmt(wy - o.y0, 2);
+  if (!drag) {
+    if (ev.target !== cv) return;
+    if (mode === "sapata" || mode === "estaca") { const [x, y, k] = snapped(wx, wy); ghost = novoElemento(mode, x, y, { nome: "·" }); $("stSnap").textContent = k ? "captura: " + k : ""; }
+    else { ghost = null; snapInfo = null; const h = hitTest(wx, wy); const hid = h ? h.id : null; if (hid !== hover) { hover = hid; } cv.style.cursor = h ? "move" : (spaceDown ? "grab" : "default"); $("stSnap").textContent = h ? h.nome : ""; }
+    draw(); return;
+  }
+  if (drag.kind === "pan") { view.cx = drag.cx - (sx - drag.sx) / view.scale; view.cy = drag.cy + (sy - drag.sy) / view.scale; draw(); return; }
+  if (drag.kind === "move") {
+    // o elemento de referência segue a captura; os demais acompanham
+    const ref = drag.orig.find(r => r[0] === drag.ref);
+    const tx = ref[1] + (wx - drag.wx), ty = ref[2] + (wy - drag.wy);
+    const [nx, ny, k] = snapped(tx, ty);
+    const dx = nx - ref[1], dy = ny - ref[2];
+    if (!drag.moved && Math.hypot(sx - toScr(drag.wx, drag.wy)[0], sy - toScr(drag.wx, drag.wy)[1]) < 3) return;
+    if (!drag.moved) { pushHist(); drag.moved = true; }
+    for (const [e, x0, y0] of drag.orig) { e.x = x0 + dx; e.y = y0 + dy; }
+    $("stSnap").textContent = k ? "captura: " + k : "";
+    draw(); return;
+  }
+  if (drag.kind === "box") {
+    boxSel.x1 = sx; boxSel.y1 = sy;
+    const [ax, ay] = toW(Math.min(boxSel.x0, sx), Math.max(boxSel.y0, sy)), [bx, by] = toW(Math.max(boxSel.x0, sx), Math.min(boxSel.y0, sy));
+    sel = new Set(drag.base);
+    for (const e of S.elementos) if (e.x >= ax && e.x <= bx && e.y >= ay && e.y <= by) sel.add(e.id);
+    draw(); updateSelStatus(); return;
+  }
+});
+window.addEventListener("mouseup", () => {
+  if (!drag) return;
+  const k = drag.kind; drag = null; boxSel = null; snapInfo = null; cv.style.cursor = "";
+  if (k === "move" || k === "box") refreshAll(); else draw();
+});
+cv.addEventListener("mouseleave", () => { ghost = null; hover = null; snapInfo = null; draw(); });
+cv.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const [sx, sy] = mousePos(ev), [wx, wy] = toW(sx, sy);
+  const f = Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015));
+  view.scale = Math.min(5e4, Math.max(1e-4, view.scale * f));
+  const [wx2, wy2] = toW(sx, sy); view.cx += wx - wx2; view.cy += wy - wy2; draw();
+}, { passive: false });
+cv.addEventListener("dblclick", ev => {
+  const [sx, sy] = mousePos(ev), [wx, wy] = toW(sx, sy), h = hitTest(wx, wy);
+  if (h) { const row = document.querySelector(`tr[data-id="${h.id}"] td.nm input`); if (row) { row.focus(); row.select(); row.scrollIntoView({ block: "nearest" }); } }
+});
+function setMode(m) { mode = m; document.querySelectorAll(".tool[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === m)); ghost = null; cv.style.cursor = m === "sel" ? "default" : "crosshair"; draw(); }
+document.querySelectorAll(".tool[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function inField(ev) { const t = ev.target; return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"); }
+window.addEventListener("keydown", ev => {
+  if (inField(ev)) { if (ev.key === "Escape") ev.target.blur(); return; }
+  const k = ev.key.toLowerCase();
+  if ((ev.ctrlKey || ev.metaKey) && k === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === "y") { ev.preventDefault(); redo(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === "a") { ev.preventDefault(); sel = new Set(S.elementos.map(e => e.id)); refreshAll(); return; }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (k === " ") { spaceDown = true; cv.style.cursor = "grab"; ev.preventDefault(); return; }
+  if (k === "v" || k === "escape") { setMode("sel"); if (k === "escape") { sel.clear(); refreshAll(); } return; }
+  if (k === "s") return setMode("sapata");
+  if (k === "e") return setMode("estaca");
+  if (k === "f") return fit();
+  if (k === "delete" || k === "backspace") { delSel(); ev.preventDefault(); return; }
+  const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] };
+  if (arrows[k] && sel.size) { ev.preventDefault(); const g = (+$("gridStep").value || 0.05) * (ev.shiftKey ? 10 : 1); pushHist(); for (const e of S.elementos) if (sel.has(e.id)) { e.x += arrows[k][0] * g; e.y += arrows[k][1] * g; } refreshAll(); }
+});
+window.addEventListener("keyup", ev => { if (ev.key === " ") { spaceDown = false; cv.style.cursor = ""; } });
+function delSel() { if (!sel.size) return; pushHist(); S.elementos = S.elementos.filter(e => !sel.has(e.id)); sel.clear(); refreshAll(); }
+function fit() {
+  let b = bbox(S.elementos);
+  if (dxf && dxf.ext && $("dxfShow").value !== "0") { const e = dxf.ext; b = b ? { x0: Math.min(b.x0, e.x0), y0: Math.min(b.y0, e.y0), x1: Math.max(b.x1, e.x1), y1: Math.max(b.y1, e.y1) } : { ...e }; }
+  const dom = dominioSugerido(); if (dom && b) b = { x0: Math.min(b.x0, dom.xmin), y0: Math.min(b.y0, dom.ymin), x1: Math.max(b.x1, dom.xmax), y1: Math.max(b.y1, dom.ymax) };
+  if (!b) { view.cx = 0; view.cy = 0; view.scale = 40; draw(); return; }
+  const w = Math.max(b.x1 - b.x0, 1), h = Math.max(b.y1 - b.y0, 1);
+  view.cx = (b.x0 + b.x1) / 2; view.cy = (b.y0 + b.y1) / 2; view.scale = Math.min((W - 60) / w, (H - 70) / h); draw();
+}
+function fitDXF() { if (!dxf || !dxf.ext) return; const b = dxf.ext; const w = Math.max(b.x1 - b.x0, 1e-3), h = Math.max(b.y1 - b.y0, 1e-3); view.cx = (b.x0 + b.x1) / 2; view.cy = (b.y0 + b.y1) / 2; view.scale = Math.min((W - 60) / w, (H - 70) / h); draw(); }
+
+/* ---------------- tabela ---------------- */
+const COLS = [
+  { k: "cota", get: e => e.tipo === "sapata" ? e.cz : e.ztopo, set: (e, v) => e.tipo === "sapata" ? e.cz = v : e.ztopo = v },
+  { k: "d1", get: e => e.tipo === "sapata" ? e.L : e.D, set: (e, v) => e.tipo === "sapata" ? e.L = v : e.D = v, pos: true },
+  { k: "d2", get: e => e.tipo === "sapata" ? e.W : e.comp, set: (e, v) => e.tipo === "sapata" ? e.W = v : e.comp = v, pos: true },
+  { k: "d", get: e => e.tipo === "sapata" ? e.d : null, set: (e, v) => { if (e.tipo === "sapata") e.d = v; }, pos: true, only: "sapata" },
+  { k: "rot", get: e => e.tipo === "sapata" ? e.rot : null, set: (e, v) => { if (e.tipo === "sapata") e.rot = v; }, only: "sapata" },
+  { k: "carga", get: e => e.carga, set: (e, v) => e.carga = v }
+];
+function renderTable() {
+  const f = $("tFilter").value.trim().toLowerCase();
+  const list = S.elementos.filter(e => !f || (e.nome || "").toLowerCase().includes(f) || (e.grupo || "").toLowerCase().includes(f));
+  const MAX = 1500;
+  const rows = [];
+  for (const e of list.slice(0, MAX)) {
+    const cor = e.tipo === "sapata" ? "rgb(21,102,209)" : "#0e7a5a";
+    let h = `<tr data-id="${e.id}" class="${sel.has(e.id) ? "sel" : ""}"><td><span class="tag" style="background:${cor}"></span></td>`;
+    h += `<td class="nm"><input data-f="nome" value="${esc(e.nome)}"></td>`;
+    h += `<td><select data-f="tipo"><option value="sapata"${e.tipo === "sapata" ? " selected" : ""}>sapata</option><option value="estaca"${e.tipo === "estaca" ? " selected" : ""}>estaca</option></select></td>`;
+    h += `<td><input data-f="x" value="${fmt(e.x, 3)}"></td><td><input data-f="y" value="${fmt(e.y, 3)}"></td>`;
+    for (const c of COLS) { const v = c.get(e); h += `<td><input data-f="${c.k}" value="${v === null ? "" : fmt(v, 3)}"${c.only && c.only !== e.tipo ? " disabled" : ""}></td>`; }
+    h += `<td><input data-f="grupo" value="${esc(e.grupo || "")}" style="font-family:var(--sans)"></td><td><button class="xbtn" data-del="1" title="Apagar">×</button></td></tr>`;
+    rows.push(h);
+  }
+  $("tbody").innerHTML = rows.join("") + (list.length > MAX ? `<tr><td colspan="13" class="note" style="padding:8px">Mostrando ${MAX} de ${list.length}; use o filtro.</td></tr>` : "");
+  const ns = S.elementos.filter(e => e.tipo === "sapata").length, ne = S.elementos.length - ns;
+  $("tCount").textContent = `${S.elementos.length} elementos` + (sel.size ? ` · ${sel.size} selecionados` : "");
+  $("pillCount").textContent = `${ns} sapata${ns === 1 ? "" : "s"} · ${ne} estaca${ne === 1 ? "" : "s"}`;
+}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+$("tbody").addEventListener("change", ev => {
+  const tr = ev.target.closest("tr"); if (!tr) return; const e = S.elementos.find(x => x.id === tr.dataset.id); if (!e) return;
+  const f = ev.target.dataset.f, val = ev.target.value;
+  pushHist();
+  if (f === "nome") e.nome = val.trim();
+  else if (f === "grupo") e.grupo = val.trim();
+  else if (f === "tipo") { e.tipo = val; ensureFields(e); }
+  else if (f === "x" || f === "y") { const v = num(val); if (isFinite(v)) e[f] = v; }
+  else { const c = COLS.find(c => c.k === f); const v = num(val); if (c && isFinite(v) && (!c.pos || v > 0)) c.set(e, v); }
+  refreshAll();
+});
+$("tbody").addEventListener("click", ev => {
+  const tr = ev.target.closest("tr"); if (!tr || !tr.dataset.id) return;
+  if (ev.target.dataset.del) { pushHist(); S.elementos = S.elementos.filter(x => x.id !== tr.dataset.id); sel.delete(tr.dataset.id); refreshAll(); return; }
+  if (ev.target.tagName === "TD" || ev.target.classList.contains("tag")) { if (ev.shiftKey || ev.ctrlKey) { sel.has(tr.dataset.id) ? sel.delete(tr.dataset.id) : sel.add(tr.dataset.id); } else sel = new Set([tr.dataset.id]); refreshAll(); }
+});
+$("tbody").addEventListener("focusin", ev => {
+  const tr = ev.target.closest("tr"); if (!tr || !tr.dataset.id) return;
+  if (!sel.has(tr.dataset.id) || sel.size > 1) { sel = new Set([tr.dataset.id]); document.querySelectorAll("#tbody tr.sel").forEach(r => r.classList.remove("sel")); tr.classList.add("sel"); draw(); updateSelStatus(); }
+});
+$("tFilter").oninput = renderTable;
+
+/* ---------------- colar coordenadas ---------------- */
+const ALIAS = {
+  nome: ["nome", "id", "elemento", "pilar", "name", "identificacao", "ident"], tipo: ["tipo", "type"],
+  x: ["x", "e", "este", "leste", "easting", "coordx", "x(m)"], y: ["y", "n", "norte", "northing", "coordy", "y(m)"],
+  L: ["l", "lx", "lado_x", "comprimento_sapata"], W: ["w", "ly", "lado_y", "largura"], d: ["d", "esp", "espessura", "h", "altura"],
+  cz: ["cz", "z", "cota", "cota_assentamento"], Df: ["df", "profundidade", "prof"], rot: ["rot", "angulo", "rotacao", "ang"],
+  D: ["diam", "diametro", "phi", "dest", "d_estaca", "ø"], comp: ["comp", "comprimento", "l_estaca", "lest"], ztopo: ["ztopo", "z_topo", "arrasamento", "cota_arrasamento"],
+  carga: ["carga", "p", "fz", "carga_kn", "nk", "n_k"], grupo: ["grupo", "bloco", "group"]
+};
+function normH(s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "_").replace(/\(.*?\)/g, "").replace(/_+$/, "").trim(); }
+function importarColado(txt) {
+  const lines = txt.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return { n: 0, erros: ["Nada colado."] };
+  const delim = lines[0].includes("\t") ? "\t" : (lines[0].includes(";") ? ";" : ",");
+  const split = l => l.split(delim).map(s => s.trim().replace(/^"|"$/g, ""));
+  const first = split(lines[0]);
+  const isHeader = first.some(c => c && !isFinite(num(c)) && Object.values(ALIAS).some(a => a.includes(normH(c)) || normH(c) === "d" || normH(c) === "l" || normH(c) === "w"));
+  let map = {};
+  if (isHeader) {
+    first.forEach((c, idx) => {
+      const raw = c.trim(), h = normH(raw);
+      // D maiúsculo (diâmetro) × d minúsculo (espessura); L/W
+      if (raw === "D" || raw === "D (m)") { map.D = idx; return; }
+      for (const k in ALIAS) if (ALIAS[k].includes(h) && map[k] === undefined) { map[k] = idx; return; }
+    });
+  } else {
+    const nums = first.map(c => isFinite(num(c)));
+    if (first.length >= 3 && !nums[0]) map = { nome: 0, x: 1, y: 2 }; else map = { x: 0, y: 1 };
+    if (delim === "," && first.length > 3 && !isHeader) { /* vírgula como separador: decimais com ponto */ }
+  }
+  if (map.x === undefined || map.y === undefined) return { n: 0, erros: ["Não encontrei as colunas x e y no cabeçalho."] };
+  const novos = [], erros = [];
+  const tipoPad = $("pasteTipo").value;
+  for (let li = isHeader ? 1 : 0; li < lines.length; li++) {
+    const c = split(lines[li]);
+    const g = k => map[k] === undefined ? NaN : num(c[map[k]]);
+    const x = g("x"), y = g("y");
+    if (!isFinite(x) || !isFinite(y)) { erros.push(`linha ${li + 1}: x ou y inválido`); continue; }
+    let tipo = tipoPad;
+    if (map.tipo !== undefined) { const t = (c[map.tipo] || "").toLowerCase().trim(); if (t.startsWith("e") || t.startsWith("p")) tipo = "estaca"; else if (t.startsWith("s")) tipo = "sapata"; }
+    else if (isFinite(g("D")) || isFinite(g("comp"))) tipo = (isFinite(g("L")) ? tipoPad : "estaca");
+    const extra = { fonte: "tabela" };
+    if (map.nome !== undefined && c[map.nome]) extra.nome = c[map.nome];
+    if (tipo === "sapata") { extra.L = g("L"); extra.W = g("W"); if (isFinite(extra.L) && !isFinite(extra.W)) extra.W = extra.L; extra.d = g("d"); extra.cz = isFinite(g("cz")) ? g("cz") : (isFinite(g("Df")) ? -g("Df") : NaN); extra.rot = g("rot"); }
+    else { extra.D = g("D"); extra.comp = g("comp"); extra.ztopo = isFinite(g("ztopo")) ? g("ztopo") : (isFinite(g("cz")) ? g("cz") : NaN); }
+    extra.carga = g("carga");
+    if (map.grupo !== undefined) extra.grupo = c[map.grupo] || "";
+    novos.push({ tipo, x, y, extra });
+  }
+  pushHist();
+  if ($("pasteReplace").value === "1") S.elementos = [];
+  const ids = [];
+  for (const n of novos) { const e = novoElemento(n.tipo, n.x, n.y, n.extra); ensureFields(e); S.elementos.push(e); ids.push(e.id); }
+  sel = new Set(ids);
+  refreshAll(); fit();
+  return { n: novos.length, erros, cab: isHeader ? Object.keys(map).join(", ") : "sem cabeçalho" };
+}
+$("pasteGo").onclick = () => {
+  const r = importarColado($("pasteTxt").value);
+  $("pasteResult").innerHTML = `<b>${r.n}</b> elementos importados` + (r.cab ? ` (colunas: ${r.cab})` : "") + (r.erros.length ? `<br><span style="color:var(--warn)">${r.erros.slice(0, 6).join("<br>")}${r.erros.length > 6 ? "<br>…" : ""}</span>` : "");
+  if (r.n) toast(r.n + " elementos importados");
+};
+$("pasteExample").onclick = () => {
+  $("pasteTxt").value = ["nome\ttipo\tx\ty\tL\tW\td\tDf\tD\tcomp\tztopo\tcarga\tgrupo",
+    "S1\tsapata\t612340,00\t7801230,00\t2,0\t1,6\t0,6\t1,5\t\t\t\t850\t",
+    "S2\tsapata\t612346,50\t7801230,00\t2,2\t2,2\t0,6\t1,5\t\t\t\t1100\t",
+    "S3\tsapata\t612353,00\t7801230,00\t2,0\t1,6\t0,6\t1,5\t\t\t\t850\t",
+    "E1\testaca\t612339,40\t7801237,40\t\t\t\t\t0,5\t14\t-1,2\t600\tB4",
+    "E2\testaca\t612340,60\t7801237,40\t\t\t\t\t0,5\t14\t-1,2\t600\tB4",
+    "E3\testaca\t612339,40\t7801238,60\t\t\t\t\t0,5\t14\t-1,2\t600\tB4",
+    "E4\testaca\t612340,60\t7801238,60\t\t\t\t\t0,5\t14\t-1,2\t600\tB4"].join("\n");
+};
+$("copyTable").onclick = () => copyText(tabelaTSV(), "Tabela copiada (cole no Excel)");
+function tabelaTSV() {
+  const h = ["nome", "tipo", "x", "y", "L", "W", "d", "cz", "rot", "D", "comp", "ztopo", "carga", "grupo"];
+  const dec = v => (v === undefined || v === null || !isFinite(v)) ? "" : fmt(v, 4).replace(".", ",");
+  return [h.join("\t")].concat(S.elementos.map(e => [e.nome, e.tipo, dec(e.x), dec(e.y),
+    e.tipo === "sapata" ? dec(e.L) : "", e.tipo === "sapata" ? dec(e.W) : "", e.tipo === "sapata" ? dec(e.d) : "", e.tipo === "sapata" ? dec(e.cz) : "", e.tipo === "sapata" ? dec(e.rot) : "",
+    e.tipo === "estaca" ? dec(e.D) : "", e.tipo === "estaca" ? dec(e.comp) : "", e.tipo === "estaca" ? dec(e.ztopo) : "", dec(e.carga), e.grupo || ""].join("\t"))).join("\n");
+}
+
+/* ---------------- DXF: interface ---------------- */
+function abrirArquivo(file) {
+  if (!file) return;
+  if (/\.dwg$/i.test(file.name)) { toast("DWG não é lido no navegador: salve como DXF ou use o dwg_para_dxf.bat (aba DXF/DWG)."); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      let text = rd.result;
+      if (/^AutoCAD Binary DXF/.test(text.slice(0, 22))) { toast("DXF binário não suportado: salve como DXF ASCII."); return; }
+      const t0 = performance.now();
+      const raw = parseDXF(text);
+      const gu = guessUnit(raw);
+      dxf = { raw, name: file.name, unit: gu.unit, unitFonte: gu.fonte, roles: {} };
+      rebuildDXF(true);
+      $("dxfInfo").style.display = ""; $("dxfLayersSec").style.display = "";
+      const nEnt = raw.entities.length, nBlk = Object.keys(raw.blocks).filter(n => !n.startsWith("*")).length;
+      $("dxfKv").innerHTML = `<span>arquivo</span><span>${esc(file.name)}</span><span>entidades</span><span>${nEnt} (${nBlk} blocos)</span><span>camadas</span><span>${dxf.layers.length}</span><span>leitura</span><span>${Math.round(performance.now() - t0)} ms</span>`;
+      $("dxfResult").textContent = "";
+      fitDXF(); toast("DXF aberto: defina o papel das camadas e clique em Detectar.");
+    } catch (err) { console.error(err); toast("Não consegui ler o DXF: " + err.message); }
+  };
+  rd.readAsText(file);
+}
+function rebuildDXF(first) {
+  const u = dxf.unit;
+  const b = buildDXF(dxf.raw, u);
+  Object.assign(dxf, b);
+  if (first) for (const ly of dxf.layers) dxf.roles[ly] = guessRole(ly);
+  for (const ly of dxf.layers) if (!dxf.roles[ly]) dxf.roles[ly] = "fundo";
+  const sel_ = $("dxfUnit"); let best = null; for (const o of sel_.options) if (Math.abs(+o.value - u) < 1e-9) best = o.value; if (best) sel_.value = best;
+  $("dxfUnitNote").textContent = "Unidade: " + dxf.unitFonte + ".";
+  renderLayers(); prepDXFRender(); draw();
+}
+function renderLayers() {
+  const rows = dxf.layers.map(ly => {
+    const c = dxf.counts[ly], col = (dxf.raw.layers[ly] && ACI[dxf.raw.layers[ly].color]) || "#3b4252";
+    const info = [c.circ ? c.circ + " círc." : "", c.rect ? c.rect + " ret." : "", c.ins ? c.ins + " blocos" : "", c.txt ? c.txt + " textos" : ""].filter(Boolean).join(", ") || c.n + " ent.";
+    return `<tr><td title="${esc(ly)}"><span class="swatch" style="background:${col}"></span>${esc(ly)}</td><td style="color:var(--muted);font-size:10.5px">${info}</td><td style="width:118px"><select data-ly="${esc(ly)}">${Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}"${dxf.roles[ly] === k ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`;
+  });
+  $("dxfLayers").innerHTML = rows.join("");
+}
+$("dxfLayers").addEventListener("change", ev => { const ly = ev.target.dataset.ly; if (ly === undefined) return; dxf.roles[ly] = ev.target.value; prepDXFRender(); draw(); });
+$("dxfUnit").onchange = () => { if (!dxf) return; dxf.unit = +$("dxfUnit").value; dxf.unitFonte = "escolhida por você"; rebuildDXF(false); fitDXF(); };
+$("dxfShow").onchange = () => draw();
+$("dxfDetect").onclick = detectar;
+$("dxfFit").onclick = fitDXF;
+$("dropDxf").onclick = () => $("fileDxf").click();
+$("fileDxf").onchange = ev => { abrirArquivo(ev.target.files[0]); ev.target.value = ""; };
+for (const elx of [$("dropDxf"), $("stage")]) {
+  elx.addEventListener("dragover", ev => { ev.preventDefault(); $("dropDxf").classList.add("over"); });
+  elx.addEventListener("dragleave", () => $("dropDxf").classList.remove("over"));
+  elx.addEventListener("drop", ev => {
+    ev.preventDefault(); $("dropDxf").classList.remove("over"); const f = ev.dataTransfer.files[0]; if (!f) return;
+    if (/\.json$/i.test(f.name)) { lerJson(f); return; }
+    showTab("dxf"); abrirArquivo(f);
+  });
+}
+
+/* ---------------- padrões, arranjo, origem, domínio ---------------- */
+const DEF_FIELDS = [["dS_L", "sapata", "L"], ["dS_W", "sapata", "W"], ["dS_d", "sapata", "d"], ["dS_cz", "sapata", "cz"], ["dS_rot", "sapata", "rot"], ["dS_carga", "sapata", "carga"], ["dE_D", "estaca", "D"], ["dE_comp", "estaca", "comp"], ["dE_ztopo", "estaca", "ztopo"], ["dE_carga", "estaca", "carga"]];
+function loadDefaultsUI() { for (const [id, t, k] of DEF_FIELDS) $(id).value = S.padroes[t][k]; }
+for (const [id, t, k] of DEF_FIELDS) $(id).addEventListener("change", () => { const v = num($(id).value); if (isFinite(v)) { S.padroes[t][k] = v; save(); draw(); } else $(id).value = S.padroes[t][k]; });
+$("applyDefaults").onclick = () => {
+  if (!sel.size) { toast("Selecione elementos na planta ou na tabela."); return; }
+  pushHist();
+  for (const e of S.elementos) if (sel.has(e.id)) { const p = S.padroes[e.tipo]; if (e.tipo === "sapata") Object.assign(e, { L: p.L, W: p.W, d: p.d, cz: p.cz, rot: p.rot, carga: p.carga }); else Object.assign(e, { D: p.D, comp: p.comp, ztopo: p.ztopo, carga: p.carga }); }
+  refreshAll(); toast("Padrões aplicados a " + sel.size + " elementos.");
+};
+$("arGo").onclick = () => {
+  const tipo = $("arTipo").value, x0 = num($("arX").value), y0 = num($("arY").value), nx = Math.max(1, Math.round(num($("arNx").value))), ny = Math.max(1, Math.round(num($("arNy").value))), sx = num($("arSx").value), sy = num($("arSy").value), g = $("arG").value.trim();
+  if (![x0, y0, nx, ny, sx, sy].every(isFinite)) { toast("Confira os campos do arranjo."); return; }
+  if (nx * ny > 2000) { toast("Arranjo grande demais (máx. 2000)."); return; }
+  pushHist(); const ids = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const e = novoElemento(tipo, x0 + (i - (nx - 1) / 2) * sx, y0 + ((ny - 1) / 2 - j) * sy, { grupo: g, fonte: "arranjo" });
+    S.elementos.push(e); ids.push(e.id);
+  }
+  sel = new Set(ids); refreshAll(); fit();
+};
+$("orMode").onchange = () => { pushHist(); S.origem.modo = $("orMode").value; if (S.origem.modo === "manual") { const o = { x0: num($("orX").value), y0: num($("orY").value) }; S.origem.x0 = isFinite(o.x0) ? o.x0 : 0; S.origem.y0 = isFinite(o.y0) ? o.y0 : 0; } refreshAll(); };
+for (const id of ["orX", "orY"]) $(id).addEventListener("change", () => { pushHist(); S.origem.modo = "manual"; S.origem.x0 = num($("orX").value) || 0; S.origem.y0 = num($("orY").value) || 0; refreshAll(); });
+$("domMargin").addEventListener("change", () => { const v = num($("domMargin").value); S.dominio.margem = isFinite(v) && v > 0 ? v : null; refreshAll(); });
+$("domDepth").addEventListener("change", () => { const v = num($("domDepth").value); S.dominio.profundidade = isFinite(v) && v > 0 ? v : null; refreshAll(); });
+
+function renderExport() {
+  const o = origemAtual();
+  $("orMode").value = S.origem.modo;
+  $("orX").value = fmt(o.x0, 3); $("orY").value = fmt(o.y0, 3);
+  $("domMargin").value = S.dominio.margem ?? ""; $("domDepth").value = S.dominio.profundidade ?? "";
+  const d = dominioSugerido();
+  $("domKv").innerHTML = d ? `<span>x local</span><span>${fmt(d.xmin - o.x0, 2)} a ${fmt(d.xmax - o.x0, 2)}</span><span>y local</span><span>${fmt(d.ymin - o.y0, 2)} a ${fmt(d.ymax - o.y0, 2)}</span><span>dimensões</span><span>${fmt(d.xmax - d.xmin, 2)} × ${fmt(d.ymax - d.ymin, 2)} × ${fmt(d.profundidade, 2)} m</span><span>folga</span><span>${fmt(d.margem, 2)} m${S.dominio.margem ? "" : " (auto)"}</span>` : `<span>—</span><span>sem elementos</span>`;
+  const W_ = conferencias();
+  $("warns").innerHTML = W_.length ? W_.map(w => `<li>${esc(w)}</li>`).join("") : `<li class="ok">${S.elementos.length ? "Nenhum problema encontrado." : "Sem elementos ainda."}</li>`;
+  if ($("jsonPrev").closest("details").open) { const j = JSON.stringify(contrato(), null, 2); $("jsonPrev").textContent = j.length > 60000 ? j.slice(0, 60000) + "\n…" : j; }
+}
+$("jsonPrev").closest("details").addEventListener("toggle", renderExport);
+
+/* ---------------- arquivos ---------------- */
+let dlNs = null;
+if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { dlNs = d; }).catch(() => { });
+function baixar(nome, conteudo, tipo) {
+  if (dlNs) { dlNs.save({ filename: nome, data: conteudo }).then(() => toast("Arquivo gerado: " + nome), () => toast("Download não concluído; use Copiar JSON.")); return; }
+  try {
+    const blob = new Blob([conteudo], { type: tipo }); const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000); toast("Arquivo gerado: " + nome);
+  } catch (err) { toast("Download bloqueado aqui; use Copiar JSON."); }
+}
+function nomeBase() { return (S.projeto.nome || "locacao").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-. ]+/g, "").trim().replace(/\s+/g, "_") || "locacao"; }
+$("expJson").onclick = () => { if (!S.elementos.length) return toast("Nada para exportar."); baixar(nomeBase() + "_plaxis3d.json", JSON.stringify(contrato(), null, 2), "application/json"); };
+$("expCopy").onclick = () => copyText(JSON.stringify(contrato(), null, 2), "JSON copiado");
+$("expCsv").onclick = () => {
+  if (!S.elementos.length) return toast("Nada para exportar.");
+  const o = origemAtual();
+  const h = "nome;tipo;x_local;y_local;x_global;y_global;cota_z;L_ou_D;W_ou_comprimento;d;rot_graus;carga_kN;grupo";
+  const dec = v => (v === null || v === undefined || !isFinite(v)) ? "" : fmt(v, 4).replace(".", ",");
+  const rows = S.elementos.map(e => [e.nome, e.tipo, dec(e.x - o.x0), dec(e.y - o.y0), dec(e.x), dec(e.y), dec(e.tipo === "sapata" ? e.cz : e.ztopo), dec(e.tipo === "sapata" ? e.L : e.D), dec(e.tipo === "sapata" ? e.W : e.comp), e.tipo === "sapata" ? dec(e.d) : "", e.tipo === "sapata" ? dec(e.rot) : "", dec(e.carga), e.grupo || ""].join(";"));
+  baixar(nomeBase() + "_locacao.csv", "\ufeff" + [h].concat(rows).join("\r\n"), "text/csv");
+};
+$("impJson").onclick = () => $("fileJson").click();
+$("fileJson").onchange = ev => { lerJson(ev.target.files[0]); ev.target.value = ""; };
+function lerJson(f) { if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const n = carregarContrato(JSON.parse(rd.result)); toast(n + " elementos carregados"); } catch (err) { toast(err.message); } }; rd.readAsText(f); }
+$("clearAll").onclick = () => { if (!S.elementos.length && !dxf) return; pushHist(); S.elementos = []; sel.clear(); dxf = null; $("dxfInfo").style.display = "none"; $("dxfLayersSec").style.display = "none"; refreshAll(); toast("Tudo limpo (Ctrl+Z desfaz os elementos)."); };
+function copyText(t, msg) {
+  const ok = () => toast(msg);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => fallback());
+  else fallback();
+  function fallback() { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast("Não consegui copiar."); } ta.remove(); }
+}
+
+/* ---------------- geral ---------------- */
+function updateSelStatus() { $("stSel").textContent = sel.size ? sel.size + " selecionado(s)" : ""; }
+function refreshAll(table = true) { if (table) renderTable(); else { document.querySelectorAll("#tbody tr").forEach(r => r.classList.toggle("sel", sel.has(r.dataset.id))); } renderExport(); updateSelStatus(); draw(); save(); }
+let toastT = 0;
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); }
+function showTab(t) { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + t)); if (t === "exp") renderExport(); }
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+$("btnFit").onclick = fit; $("btnUndo").onclick = undo; $("btnRedo").onclick = redo; $("btnDel").onclick = delSel;
+$("gridStep").onchange = () => draw();
+// redimensionar tabela
+(() => { let y0 = null, h0 = 0; $("resizer").addEventListener("mousedown", ev => { y0 = ev.clientY; h0 = $("tablewrap").getBoundingClientRect().height; ev.preventDefault(); });
+  window.addEventListener("mousemove", ev => { if (y0 === null) return; const h = Math.max(80, Math.min(window.innerHeight - 220, h0 - (ev.clientY - y0))); document.querySelector("main").style.setProperty("--tableH", h + "px"); resize(); });
+  window.addEventListener("mouseup", () => { y0 = null; }); })();
+// salvar no navegador (conveniência; o arquivo JSON é a fonte segura)
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("locacao-plaxis3d-v1", JSON.stringify({ e: S.elementos, p: S.padroes, o: S.origem, d: S.dominio })); } catch (e) { } }, 400); }
+function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields); if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; for (const e of S.elementos) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
+
+window.addEventListener("resize", resize);
+load(); loadDefaultsUI(); renderTable(); renderExport();
+resize(); fit();
+window.__app = { S, contrato, importarColado, abrirArquivo, detectar, get dxf() { return dxf; }, parseDXF, carregarContrato, setMode, view, toW, toScr };
+</script>
+</body>
+</html>

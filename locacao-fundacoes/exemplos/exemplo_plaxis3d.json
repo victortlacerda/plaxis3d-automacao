@@ -1,0 +1,239 @@
+{
+  "formato": "locacao-fundacoes-plaxis3d",
+  "versao": 1,
+  "gerado_em": "2026-12-21T22:55:10.089Z",
+  "projeto": {
+    "nome": "Planta de teste"
+  },
+  "unidades": {
+    "comprimento": "m",
+    "forca": "kN",
+    "angulo": "graus"
+  },
+  "convencoes": {
+    "z": "z = 0 na superficie do terreno; negativo para baixo (profundidade = -z)",
+    "sapata": "cz = z do plano da sapata; L em x e W em y antes da rotacao; rot_graus anti-horario a partir de x; cantos ja rotacionados (coordenadas locais)",
+    "estaca": "vertical; topo em (x, y, z_topo) e ponta em (x, y, z_ponta = z_topo - comprimento)",
+    "coordenadas": "x, y locais = globais - origem_global"
+  },
+  "origem_global": {
+    "x": 612339,
+    "y": 7801198
+  },
+  "dominio_sugerido": {
+    "xmin": -6,
+    "xmax": 24.3,
+    "ymin": -5.3294,
+    "ymax": 17.75,
+    "profundidade": 19,
+    "folga_lateral": 6
+  },
+  "sapatas": [
+    {
+      "nome": "S1",
+      "x": 1,
+      "y": 2,
+      "x_global": 612340,
+      "y_global": 7801200,
+      "cz": -1,
+      "L": 2,
+      "W": 1.6,
+      "d": 0.5,
+      "B": 1.6,
+      "rot_graus": 0,
+      "cantos": [
+        [
+          0,
+          1.2
+        ],
+        [
+          2,
+          1.2
+        ],
+        [
+          2,
+          2.8
+        ],
+        [
+          0,
+          2.8
+        ]
+      ],
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "S2",
+      "x": 7,
+      "y": 2,
+      "x_global": 612346,
+      "y_global": 7801200,
+      "cz": -1,
+      "L": 2.2,
+      "W": 1.8,
+      "d": 0.5,
+      "B": 1.8,
+      "rot_graus": 30,
+      "cantos": [
+        [
+          6.4974,
+          0.6706
+        ],
+        [
+          8.4026,
+          1.7706
+        ],
+        [
+          7.5026,
+          3.3294
+        ],
+        [
+          5.5974,
+          2.2294
+        ]
+      ],
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "S3",
+      "x": 13,
+      "y": 2,
+      "x_global": 612352,
+      "y_global": 7801200,
+      "cz": -1,
+      "L": 1.6,
+      "W": 2.5,
+      "d": 0.5,
+      "B": 1.6,
+      "rot_graus": 0,
+      "cantos": [
+        [
+          12.2,
+          0.75
+        ],
+        [
+          13.8,
+          0.75
+        ],
+        [
+          13.8,
+          3.25
+        ],
+        [
+          12.2,
+          3.25
+        ]
+      ],
+      "carga_kN": 0,
+      "grupo": ""
+    }
+  ],
+  "estacas": [
+    {
+      "nome": "E2",
+      "x": 11,
+      "y": 11.5,
+      "x_global": 612350,
+      "y_global": 7801209.5,
+      "z_topo": -1,
+      "comprimento": 12,
+      "z_ponta": -13,
+      "D": 0.5,
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "E4",
+      "x": 12.5,
+      "y": 11.5,
+      "x_global": 612351.5,
+      "y_global": 7801209.5,
+      "z_topo": -1,
+      "comprimento": 12,
+      "z_ponta": -13,
+      "D": 0.5,
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "E1",
+      "x": 11,
+      "y": 10,
+      "x_global": 612350,
+      "y_global": 7801208,
+      "z_topo": -1,
+      "comprimento": 12,
+      "z_ponta": -13,
+      "D": 0.5,
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "E3",
+      "x": 12.5,
+      "y": 10,
+      "x_global": 612351.5,
+      "y_global": 7801208,
+      "z_topo": -1,
+      "comprimento": 12,
+      "z_ponta": -13,
+      "D": 0.5,
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "E5",
+      "x": 16,
+      "y": 10,
+      "x_global": 612355,
+      "y_global": 7801208,
+      "z_topo": -1,
+      "comprimento": 12,
+      "z_ponta": -13,
+      "D": 0.4,
+      "carga_kN": 0,
+      "grupo": ""
+    },
+    {
+      "nome": "E6",
+      "x": 18,
+      "y": 10,
+      "x_global": 612357,
+      "y_global": 7801208,
+      "z_topo": -1,
+      "comprimento": 12,
+      "z_ponta": -13,
+      "D": 0.6,
+      "carga_kN": 0,
+      "grupo": ""
+    }
+  ],
+  "app": {
+    "padroes": {
+      "sapata": {
+        "L": 1.5,
+        "W": 1.5,
+        "d": 0.5,
+        "cz": -1,
+        "rot": 0,
+        "carga": 0
+      },
+      "estaca": {
+        "D": 0.4,
+        "comp": 12,
+        "ztopo": -1,
+        "carga": 0
+      }
+    },
+    "origem": {
+      "modo": "min",
+      "x0": 0,
+      "y0": 0
+    },
+    "dominio": {
+      "margem": null,
+      "profundidade": null
+    }
+  }
+}
