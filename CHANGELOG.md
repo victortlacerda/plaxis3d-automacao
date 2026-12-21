@@ -1,6 +1,11 @@
 # Histórico de versões
 
 ## Não lançado
+- `estacas/` (novo, [não testado] no PLAXIS real): estacas como embedded beam no PLAXIS 3D, com os identificadores do
+  log oficial do Tutorial 1 Caso C da Bentley; estaca isolada, grupos com bloco (placa), importação do JSON do app
+  de locação (contrato v1), T_skin por camada ajustado a uma reta que preserva o atrito total, F_max pela ponta,
+  Ecs da NBR 6118, γ efetivo do embedded beam, fases Estacas e Carga, curva carga × recalque, N ao longo das estacas
+  e resumo por estaca; teste do fluxo com plxscripting falso; .bat de dois cliques. Nada em `sapata/` mudou.
 - Interpretação de ensaios: modo "aberto" (leitura da janela do SoilTest) validado no PLAXIS real; alerta novo de Δu
   negativo na ruptura; texto do "não drenado sem pico" corrigido (Δu cai depois do pico, A_f pode seguir positivo) e
   com o ψ do material quando o extrator o conhece.

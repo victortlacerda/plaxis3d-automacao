@@ -1,0 +1,76 @@
+{
+  "id": "estaca_isolada",
+  "titulo": "Estaca isolada D 0,5 m L 12 m",
+  "empresa": "",
+  "nivel_agua": -3.0,
+  "dominio": null,
+  "camadas": [
+    {
+      "nome": "Argila arenosa",
+      "espessura": 6.0,
+      "gamma_unsat": 17.0,
+      "gamma_sat": 18.0,
+      "E": 15000.0,
+      "nu": 0.3,
+      "c": 10.0,
+      "phi": 25.0,
+      "psi": 0.0,
+      "qs": 40.0,
+      "qb": 0.0
+    },
+    {
+      "nome": "Areia compacta",
+      "espessura": 24.0,
+      "gamma_unsat": 18.0,
+      "gamma_sat": 20.0,
+      "E": 60000.0,
+      "nu": 0.3,
+      "c": 1.0,
+      "phi": 33.0,
+      "psi": 3.0,
+      "qs": 90.0,
+      "qb": 3000.0
+    }
+  ],
+  "estaca": {
+    "fck": 25.0,
+    "E": null,
+    "gamma_concreto": 25.0,
+    "gamma": null,
+    "resistencia": "camadas",
+    "TSkinStartMax": null,
+    "TSkinEndMax": null,
+    "FMax": null
+  },
+  "estacas": [
+    {
+      "nome": "E1",
+      "x": 0.0,
+      "y": 0.0,
+      "z_topo": 0.0,
+      "comprimento": 12.0,
+      "D": 0.5,
+      "carga_kN": 800.0,
+      "grupo": ""
+    }
+  ],
+  "blocos": {
+    "criar": true,
+    "espessura": 1.0,
+    "folga": 0.15,
+    "E": null,
+    "gamma": 25.0,
+    "nu": 0.2,
+    "carga": "distribuida"
+  },
+  "carga": {
+    "fator": 1.0,
+    "passos": 20,
+    "carga_padrao_kN": 500.0
+  },
+  "malha": {
+    "nome": "medium"
+  },
+  "folga_lateral": null,
+  "abaixo_da_ponta": null
+}

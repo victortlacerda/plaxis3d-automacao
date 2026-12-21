@@ -23,3 +23,9 @@ estudos/sensibilidade_*/
 
 # ensaios reais de clientes nao entram no repositorio
 dados_laboratorio/
+
+# estacas/
+estacas/resultados/
+estacas/windows/senha_plaxis3d.txt
+estacas/senha_plaxis3d.txt
+__pycache__/
