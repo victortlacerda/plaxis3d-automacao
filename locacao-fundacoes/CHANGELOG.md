@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+- Modelo constitutivo e drenagem por camada: Mohr-Coulomb, Hardening Soil, HS small, Soft Soil, Modified Cam-Clay e
+  Linear Elastic.
+- Pelo APP_ESTACAS.bat: rodar no PLAXIS 3D e ver curva, força normal e tabela na mesma tela. Nome do projeto editável.
+
 ## 0.2.0 (2026-12-21)
 - Aba Solo: nível d'água, camadas, perfil desenhado e opções do modelo de estacas, exportados no mesmo JSON.
 - Conferências do solo (campos vazios, unidade de E, ponta em camada com q_b = 0).

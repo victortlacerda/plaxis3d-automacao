@@ -90,6 +90,8 @@ def main(argv=None, s_i=None, g_i=None):
     from estacas3d.modelo import rodar
     info = rodar(s_i, g_i, caso, der, pasta, senha=senha, calcular=not a.so_montar)
     print("\n" + ("OK" if info["ok"] else "FALHOU") + f": {info.get('erro', '')}")
+    for x in info.get("avisos") or []:
+        print("(aviso) " + x)
     print(f"Projeto: {info['projeto']}")
     print(f"Log dos comandos: {os.path.join(pasta, 'modelo_info.json')}")
     falhas = [x for x in info["log_api"] if x.startswith("[ignorado]") or "opção" in x]

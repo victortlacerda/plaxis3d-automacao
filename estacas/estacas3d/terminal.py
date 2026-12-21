@@ -7,6 +7,23 @@ import os
 import re
 
 from . import entrada as E
+from .contrato_locacao import DRENAGENS, MODELOS_SOLO
+
+ROTULOS = {   # campo: (rótulo, unidade, padrão quando a camada anterior não tem o campo)
+    "espessura": ("Espessura", "m", None), "gamma_unsat": ("γ acima do NA", "kN/m³", None),
+    "gamma_sat": ("γ saturado", "kN/m³", None), "E": ("Módulo de elasticidade E'", "kN/m²", None),
+    "nu": ("Coeficiente de Poisson ν'", "", 0.3), "c": ("Coesão c'", "kN/m²", None),
+    "phi": ("Ângulo de atrito φ'", "graus", None), "psi": ("Ângulo de dilatância ψ", "graus", 0.0),
+    "E50": ("Módulo secante triaxial E50,ref", "kN/m²", None), "Eoed": ("Módulo edométrico Eoed,ref", "kN/m²", None),
+    "Eur": ("Módulo de descarga e recarga Eur,ref", "kN/m²", None), "m": ("Expoente de tensão m", "", 0.5),
+    "nu_ur": ("Poisson de descarga e recarga ν_ur", "", 0.2), "pref": ("Tensão de referência p_ref", "kN/m²", 100.0),
+    "G0": ("Módulo cisalhante inicial G0,ref", "kN/m²", None), "gamma07": ("Distorção γ0,7", "", 2e-4),
+    "lambda_mod": ("Compressão modificada λ*", "", None), "kappa_mod": ("Expansão modificada κ*", "", None),
+    "lambda": ("Compressão λ", "", None), "kappa": ("Expansão κ", "", None), "M": ("Inclinação do estado crítico M", "", None),
+    "e_init": ("Índice de vazios inicial", "", None), "phi_inter": ("Atrito da interface", "graus", None),
+    "OCR": ("Razão de pré-adensamento OCR", "", 1.0), "qs": ("Atrito lateral unitário último q_s", "kPa", None),
+    "qb": ("Resistência de ponta unitária q_b (se a ponta ficar nesta camada)", "kPa", None),
+}
 
 br = E.br
 
@@ -22,7 +39,7 @@ def _ler(prompt, padrao):
 def num(prompt, padrao=None, lo=None, hi=None, lo_incl=True, unidade="", vazio_ok=False):
     rot = prompt + (f" ({unidade})" if unidade else "")
     while True:
-        t = _ler(rot, br(padrao, 4) if padrao is not None else ("vazio = automático" if vazio_ok else None))
+        t = _ler(rot, br(padrao, 6) if padrao is not None else ("vazio = automático" if vazio_ok else None))
         if t == "":
             if padrao is not None or vazio_ok:
                 return padrao
@@ -136,26 +153,29 @@ def perguntar(caso=None):
     c["titulo"] = texto("Title do projeto no PLAXIS", c["titulo"])
     c["nivel_agua"] = num("Nível d'água z (negativo = abaixo do terreno)", c["nivel_agua"], unidade="m")
 
-    secao("2) CAMADAS (Mohr-Coulomb, drenado; a última vai até o fundo do modelo)")
+    secao("2) CAMADAS (a última vai até o fundo do modelo)")
     if not sim(f"Manter as {len(c['camadas'])} camada(s) do caso?", True):
         n = inteiro("Quantas camadas?", len(c["camadas"]), 1, 10)
         novas = []
         for i in range(n):
             b = c["camadas"][min(i, len(c["camadas"]) - 1)]
             print(f"\n  --- Camada {i + 1} (de cima para baixo) ---")
-            novas.append({
-                "nome": texto("Nome", b["nome"] if i < len(c["camadas"]) else f"Camada {i + 1}"),
-                "espessura": num("Espessura", b["espessura"], lo=0, lo_incl=False, unidade="m"),
-                "gamma_unsat": num("γ acima do NA", b["gamma_unsat"], lo=0, unidade="kN/m³"),
-                "gamma_sat": num("γ saturado", b["gamma_sat"], lo=0, unidade="kN/m³"),
-                "E": num("Módulo de elasticidade E'", b["E"], lo=0, lo_incl=False, unidade="kN/m²"),
-                "nu": num("Coeficiente de Poisson ν'", b["nu"], lo=0, hi=0.499),
-                "c": num("Coesão c'", b["c"], lo=0, unidade="kN/m²"),
-                "phi": num("Ângulo de atrito φ'", b["phi"], lo=0, hi=60, unidade="graus"),
-                "psi": num("Ângulo de dilatância ψ", b["psi"], lo=0, hi=40, unidade="graus"),
-                "qs": num("Atrito lateral unitário último q_s", b["qs"], lo=0, unidade="kPa"),
-                "qb": num("Resistência de ponta unitária q_b (se a ponta ficar nesta camada)", b["qb"], lo=0, unidade="kPa"),
-            })
+            nova = {"nome": texto("Nome", b["nome"] if i < len(c["camadas"]) else f"Camada {i + 1}")}
+            mods = list(MODELOS_SOLO)
+            nova["modelo"] = mods[opcao("Modelo constitutivo:", [MODELOS_SOLO[m]["nome"] for m in mods],
+                                        mods.index(b.get("modelo") or "MC") + 1) - 1]
+            nova["drenagem"] = list(DRENAGENS)[opcao("Drenagem:", ["Drenado", "Não drenado A (parâmetros efetivos)"],
+                                                     list(DRENAGENS).index(b.get("drenagem") or "D") + 1) - 1]
+            while True:
+                for k in ("espessura", "gamma_unsat", "gamma_sat") + MODELOS_SOLO[nova["modelo"]]["campos"] + ("qs", "qb"):
+                    rot, un, pad = ROTULOS[k]
+                    ant = nova.get(k, b.get(k))
+                    nova[k] = num(rot, pad if ant is None else ant, lo=0, unidade=un)
+                ruins = E.problemas_camada(nova)
+                if not ruins:
+                    break
+                print("    ! " + "; ".join(ruins) + ". Confira os valores desta camada.")
+            novas.append(nova)
         c["camadas"] = novas
 
     secao("3) ESTACA (embedded beam, seção circular maciça)")

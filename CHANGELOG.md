@@ -1,6 +1,9 @@
 # Histórico de versões
 
 ## Não lançado
+- `estacas/APP_ESTACAS.bat` (novo, [não testado] no PLAXIS real): servidor local que abre o app de locação com o botão
+  Rodar no PLAXIS 3D e mostra os resultados. Modelo constitutivo por camada (MC, HS, HS small, SS, MCC, LE), com os
+  atributos confirmados pelo `soiltest/`.
 - `locacao-fundacoes/` e `estacas/`: solo e opções do modelo entram no app de locação e vão no mesmo JSON (campos
   opcionais `solo` e `modelo_estacas`); sem solo, `estacas/` não calcula. Corrigidos: camada abaixo do fundo do modelo
   gerava espessura negativa; no terminal, digitar 15.000 em E ou q_b virava 15.

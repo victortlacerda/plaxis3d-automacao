@@ -74,7 +74,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radiu
 .chk{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
 
 /* ---- área principal ---- */
-main{display:grid;grid-template-rows:auto 1fr 6px var(--tableH,250px);min-height:0;min-width:0}
+main{position:relative;display:grid;grid-template-rows:auto 1fr 6px var(--tableH,250px);min-height:0;min-width:0}
 .toolbar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
 .tool{display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-weight:600;font-size:12px}
 .tool kbd{font-family:var(--mono);font-size:10px;color:var(--muted2);border:1px solid var(--border2);border-radius:3px;padding:0 3px}
@@ -117,6 +117,24 @@ table.el select{min-width:84px}
 .cam .top button{border:1px solid var(--border);background:#fff;border-radius:5px;width:26px;height:26px;cursor:pointer;color:var(--muted)}
 .cam .top button:hover{color:var(--accent);border-color:var(--accent)}
 .cam input.falta{border-color:var(--warn);background:#fff8ec}
+#res{position:absolute;inset:0;z-index:20;background:var(--surface);overflow:auto;padding:14px 18px 30px}
+#res .cab{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+#res h2{font-size:17px;flex:1;min-width:200px;overflow-wrap:anywhere}
+#res .graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;margin:12px 0}
+#res figure{border:1px solid var(--border2);border-radius:8px;padding:10px 12px;position:relative}
+#res figcaption{display:flex;gap:8px;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:4px}
+#res figcaption select{border:1px solid var(--border);border-radius:5px;padding:3px 6px;background:#fff;font-weight:400}
+#res figure svg{width:100%;display:block;touch-action:none}
+#res .dica{position:absolute;pointer-events:none;background:var(--text);color:#fff;border-radius:5px;padding:4px 7px;font-size:11.5px;white-space:nowrap}
+#res .erro{border-left:4px solid var(--err);background:#fdf3f2;padding:9px 12px;border-radius:5px;margin:8px 0;line-height:1.45;overflow-wrap:anywhere}
+#res .rol{overflow-x:auto}
+#res table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+#res th{text-align:right;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border)}
+#res td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--border2)}
+#res th:first-child,#res td:first-child{text-align:left}
+#res tbody tr{cursor:pointer}#res tbody tr:hover{background:var(--surface2)}#res tbody tr.on{background:var(--accent-lt)}
+#res pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono);font-size:11.5px;line-height:1.5;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:10px;max-height:55vh;overflow:auto}
+[hidden]{display:none!important}
 #perfil svg{width:100%;display:block}
 pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:8px;max-height:260px;overflow:auto;white-space:pre}
 @media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr}aside{max-height:40vh}header{grid-column:1}}
@@ -279,7 +297,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <button class="btn pri" id="camAdd">Adicionar camada</button>
         <button class="btn" id="camEx">Carregar exemplo</button>
       </div>
-      <p class="note">Mohr-Coulomb drenado, com parâmetros efetivos. <b>q_s</b> é o atrito lateral unitário último e <b>q_b</b> a resistência de ponta unitária; os dois só valem para estacas e são valores seus (o app não estima). A última camada vai até o fundo do modelo.</p>
+      <p class="note">Cada camada tem o seu modelo constitutivo; os campos mudam com ele. Parâmetros efetivos; passe o mouse no nome do campo para ver o que é. <b>Não drenado A</b> gera poropressão na fase de carga. <b>q_s</b> é o atrito lateral unitário último e <b>q_b</b> a resistência de ponta unitária; os dois só valem para estacas e são valores seus (o app não estima). A última camada vai até o fundo do modelo.</p>
     </div>
     <div class="sec">
       <h3>Perfil</h3>
@@ -329,9 +347,30 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <ul class="warns" id="warns"></ul>
     </div>
     <div class="sec">
-      <h3>Saída</h3>
+      <h3>Calcular no PLAXIS 3D</h3>
+      <label class="f">Nome do projeto<input id="projNome" maxlength="60"></label>
+      <p class="note" id="semLocal">Para calcular daqui, abra o app pelo <b>APP_ESTACAS.bat</b> no computador do PLAXIS. Nesta página você monta o caso e baixa o arquivo.</p>
+      <div id="comLocal" hidden>
+        <div class="grid2" style="margin-top:6px">
+          <label class="f">Senha do servidor (3D)<input type="password" id="plxSenha" autocomplete="off"></label>
+          <label class="f">Porta<input inputmode="numeric" id="plxPorta" value="10000"></label>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="plxAbrir">Abrir o PLAXIS 3D</button><button class="btn" id="plxConferir">Conferir caso</button></div>
+        <label class="f" id="plxExeBox" style="margin-top:6px" hidden>Caminho do PLAXIS 3D Input (.exe)<input id="plxExe" placeholder="C:\Program Files\...\Plaxis3DInput.exe"></label>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="plxMontar"> só montar o modelo, sem calcular</label>
+        <button class="btn pri full" id="plxRodar" style="margin-top:8px">Rodar no PLAXIS 3D</button>
+        <div class="box" id="plxConfirma" style="margin-top:8px" hidden>
+          <p style="font-size:12.5px;line-height:1.45">O projeto aberto no PLAXIS 3D vai ser <b>fechado</b> para criar o novo. Salve antes o que precisar.</p>
+          <div class="row" style="margin-top:8px"><button class="btn pri" id="plxSim">Já salvei, rodar</button><button class="btn" id="plxNao">Cancelar</button></div>
+        </div>
+        <p class="note" id="plxMsg" role="status"></p>
+        <label class="f" style="margin-top:6px">Resultados anteriores<select id="plxCasos"></select></label>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Arquivo</h3>
       <div class="row">
-        <button class="btn pri" id="expJson">Baixar JSON (PLAXIS 3D)</button>
+        <button class="btn" id="expJson">Baixar JSON (PLAXIS 3D)</button>
         <button class="btn" id="expCsv">Baixar CSV</button>
         <button class="btn" id="expCopy">Copiar JSON</button>
       </div>
@@ -340,7 +379,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <button class="btn" id="clearAll">Limpar tudo</button>
         <input type="file" id="fileJson" accept=".json" hidden>
       </div>
-      <p class="note">O JSON é o <b>contrato v1</b> lido pelo modelador de estacas: arraste-o sobre <b>windows/RODAR_CASO_JSON.bat</b>. Leva a locação, o solo e as opções do modelo, e também reabre aqui.</p>
+      <p class="note">O JSON é o <b>contrato v1</b> lido pelo modelador de estacas: também dá para arrastá-lo sobre <b>windows/RODAR_CASO_JSON.bat</b>. Leva a locação, o solo e as opções do modelo, e também reabre aqui.</p>
       <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Pré-visualizar JSON</summary><pre class="json" id="jsonPrev"></pre></details>
     </div>
   </div>
@@ -384,6 +423,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <th>L / D (m)</th><th>W / comp. (m)</th><th>d (m)</th><th>Rot. (°)</th><th>Carga (kN)</th><th>Grupo</th><th></th>
     </tr></thead><tbody id="tbody"></tbody></table>
   </div>
+  <section id="res" hidden aria-label="Resultados do PLAXIS 3D"></section>
 </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -544,20 +584,49 @@ function polysOverlap(A, B) {
 }
 
 /* ---------------- solo ---------------- */
-const CAMPOS_SOLO = [["espessura", "Espessura (m)"], ["gamma_unsat", "γ natural (kN/m³)"], ["gamma_sat", "γ saturado (kN/m³)"],
-  ["E", "E' (kPa)"], ["nu", "Poisson ν'"], ["c", "Coesão c' (kPa)"], ["phi", "Atrito φ' (°)"], ["psi", "Dilatância ψ (°)"],
-  ["qs", "q_s (kPa)"], ["qb", "q_b (kPa)"]];
+// Mesma tabela de MODELOS_SOLO em python/locacao_plaxis3d.py (tests/smoke.py confere se as duas batem)
+const MODELOS_SOLO = {
+  MC: { nome: "Mohr-Coulomb", campos: ["E", "nu", "c", "phi", "psi"] },
+  HS: { nome: "Hardening Soil", campos: ["E50", "Eoed", "Eur", "m", "nu_ur", "pref", "c", "phi", "psi", "OCR"] },
+  HSsmall: { nome: "HS small", campos: ["E50", "Eoed", "Eur", "m", "nu_ur", "pref", "c", "phi", "psi", "G0", "gamma07", "OCR"] },
+  SS: { nome: "Soft Soil", campos: ["lambda_mod", "kappa_mod", "nu_ur", "c", "phi", "psi", "OCR"] },
+  MCC: { nome: "Modified Cam-Clay", campos: ["lambda", "kappa", "M", "nu_ur", "e_init", "phi_inter", "OCR"] },
+  LE: { nome: "Linear Elastic", campos: ["E", "nu"] }
+};
+const DRENAGENS = { D: "Drenado", UA: "Não drenado A" };
+const GERAIS = ["espessura", "gamma_unsat", "gamma_sat"], DA_ESTACA = ["qs", "qb"];
+// campo: [rótulo, explicação, valor inicial]
+const CAMPOS = {
+  espessura: ["Espessura (m)", "Espessura da camada"], gamma_unsat: ["γ natural (kN/m³)", "Peso específico acima do nível d'água"], gamma_sat: ["γ saturado (kN/m³)", "Peso específico abaixo do nível d'água"],
+  E: ["E' (kPa)", "Módulo de elasticidade efetivo"], nu: ["Poisson ν'", "Coeficiente de Poisson efetivo", 0.3],
+  c: ["Coesão c' (kPa)", "Coesão efetiva"], phi: ["Atrito φ' (°)", "Ângulo de atrito efetivo"], psi: ["Dilatância ψ (°)", "Ângulo de dilatância", 0],
+  E50: ["E50,ref (kPa)", "Módulo secante do triaxial drenado a 50 % da ruptura, na tensão p_ref"], Eoed: ["Eoed,ref (kPa)", "Módulo edométrico tangente na tensão p_ref"], Eur: ["Eur,ref (kPa)", "Módulo de descarga e recarga na tensão p_ref"],
+  m: ["Expoente m", "Quanto a rigidez cresce com a tensão (0 a 1)", 0.5], nu_ur: ["Poisson ν_ur", "Poisson de descarga e recarga", 0.2], pref: ["p_ref (kPa)", "Tensão de referência dos módulos", 100],
+  G0: ["G0,ref (kPa)", "Módulo cisalhante a pequenas deformações, na tensão p_ref"], gamma07: ["Distorção γ0,7", "Distorção em que G cai para cerca de 70 % de G0", 0.0002],
+  lambda_mod: ["λ* (modificado)", "Índice de compressão modificado"], kappa_mod: ["κ* (modificado)", "Índice de expansão modificado"],
+  lambda: ["λ", "Inclinação da compressão virgem (e × ln p')"], kappa: ["κ", "Inclinação da descarga (e × ln p')"], M: ["M", "Inclinação da linha de estado crítico"], e_init: ["e inicial", "Índice de vazios inicial"], phi_inter: ["φ' interface (°)", "Atrito da interface; o PLAXIS não aceita zero neste modelo"],
+  OCR: ["OCR", "Razão de pré-adensamento (OCR); 1 = normalmente adensado", 1],
+  qs: ["q_s (kPa)", "Atrito lateral unitário último da estaca"], qb: ["q_b (kPa)", "Resistência de ponta unitária da estaca"]
+};
+const CAMPOS_GRANDES = ["E", "E50", "Eoed", "Eur", "G0", "qb"];
+const POSITIVOS = ["espessura", "E", "E50", "Eoed", "Eur", "pref", "G0", "gamma07", "lambda_mod", "kappa_mod", "lambda", "kappa", "M", "e_init", "phi_inter"];
+const camposDe = c => [...GERAIS, ...MODELOS_SOLO[c.modelo || "MC"].campos, ...DA_ESTACA];
+const inicial = (c, k) => k === "nu_ur" && c.modelo === "SS" ? 0.15 : CAMPOS[k][2] ?? null;
+const rot = k => CAMPOS[k][0].replace(/ \(.*\)$/, "");
+function camadaLimpa(c) { const o = { nome: c.nome, modelo: c.modelo || "MC", drenagem: c.drenagem || "D" }; for (const k of camposDe(c)) o[k] = c[k] ?? null; return o; }
 const CORES_SOLO = ["#d9b98a", "#e9d59b", "#b98f6b", "#c9c2b0", "#a9b8a2", "#d7a78f", "#9aa5b1", "#cbb7d0"];
 const SOLO_EXEMPLO = { nivel_agua: -3, camadas: [
   { nome: "Argila arenosa", espessura: 6, gamma_unsat: 17, gamma_sat: 18, E: 15000, nu: 0.3, c: 10, phi: 25, psi: 0, qs: 40, qb: 0 },
   { nome: "Areia compacta", espessura: 24, gamma_unsat: 18, gamma_sat: 20, E: 60000, nu: 0.3, c: 1, phi: 33, psi: 3, qs: 90, qb: 3000 }] };
 const temNum = v => typeof v === "number" && isFinite(v);
 // "15.000" em campo de valor grande é quinze mil, não quinze
-function numSolo(k, t) { t = String(t).trim(); if ((k === "E" || k === "qb") && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ""); const v = num(t); return isFinite(v) ? v : null; }
+function numSolo(k, t) { t = String(t).trim(); if (CAMPOS_GRANDES.includes(k) && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ""); const v = num(t); return isFinite(v) ? v : null; }
 function foraFaixa(k, v) {
-  if (k === "espessura" || k === "E") return v <= 0;
-  if (k === "nu") return v < 0 || v >= 0.5;
-  if (k === "phi") return v < 0 || v > 60;
+  if (POSITIVOS.includes(k) && v <= 0) return true;
+  if (k === "nu" || k === "nu_ur") return v < 0 || v >= 0.5;
+  if (k === "phi" || k === "phi_inter") return v < 0 || v > 60;
+  if (k === "m") return v < 0 || v > 1;
+  if (k === "OCR") return v < 1;
   return v < 0;
 }
 function conferirSolo(est) {
@@ -567,12 +636,20 @@ function conferirSolo(est) {
   else if (S.solo.nivel_agua > 0) W.push("Nível d'água acima do terreno (z positivo). Se era a profundidade, troque o sinal.");
   cs.forEach((c, i) => {
     const n = c.nome || "Camada " + (i + 1);
-    const obrig = CAMPOS_SOLO.filter(([k]) => est.length || (k !== "qs" && k !== "qb"));
-    const f = obrig.filter(([k]) => !temNum(c[k])).map(x => x[1]);
+    const ks = camposDe(c), mod = c.modelo || "MC";
+    const f = ks.filter(k => (est.length || !DA_ESTACA.includes(k)) && !temNum(c[k])).map(rot);
     if (f.length) W.push(`Solo, ${n}: falta ${f.join(", ")}.`);
-    const r = CAMPOS_SOLO.filter(([k]) => temNum(c[k]) && foraFaixa(k, c[k])).map(x => x[1]);
+    const r = ks.filter(k => temNum(c[k]) && foraFaixa(k, c[k])).map(rot);
     if (r.length) W.push(`Solo, ${n}: valor fora da faixa em ${r.join(", ")}.`);
-    if (temNum(c.E) && c.E > 0 && c.E < 500) W.push(`Solo, ${n}: E' = ${fmt(c.E)} kPa é muito baixo; confira a unidade (1 MPa = 1000 kPa).`);
+    for (const k of ks) if (["E", "E50", "Eoed", "Eur", "G0"].includes(k) && temNum(c[k]) && c[k] > 0 && c[k] < 500) W.push(`Solo, ${n}: ${rot(k)} = ${fmt(c[k])} kPa é muito baixo; confira a unidade (1 MPa = 1000 kPa).`);
+    const par = (a, b) => ks.includes(a) && temNum(c[a]) && temNum(c[b]);
+    if (par("lambda_mod", "kappa_mod") && c.lambda_mod <= c.kappa_mod) W.push(`Solo, ${n}: λ* precisa ser maior que κ*.`);
+    if (par("lambda", "kappa") && c.lambda <= c.kappa) W.push(`Solo, ${n}: λ precisa ser maior que κ.`);
+    if (par("Eur", "E50")) {
+      if (c.Eur <= c.E50) W.push(`Solo, ${n}: Eur precisa ser maior que E50.`);
+      else if (c.Eur < 2 * c.E50) W.push(`Solo, ${n}: Eur menor que 2 × E50; o PLAXIS pode recusar.`);
+    }
+    if (mod === "HSsmall" && temNum(c.G0) && temNum(c.Eur) && temNum(c.nu_ur)) { const gur = c.Eur / (2 * (1 + c.nu_ur)); if (c.G0 <= gur) W.push(`Solo, ${n}: G0 precisa ser maior que Gur = Eur / 2(1 + ν_ur) = ${fmt(gur, 0)} kPa.`); }
     if (temNum(c.gamma_unsat) && temNum(c.gamma_sat) && c.gamma_sat < c.gamma_unsat) W.push(`Solo, ${n}: γ saturado menor que o natural.`);
   });
   if (cs.every(c => temNum(c.espessura))) {
@@ -588,7 +665,7 @@ function conferirSolo(est) {
 }
 function renderSolo() {
   $("soloNA").value = S.solo.nivel_agua ?? "";
-  $("camadas").innerHTML = S.solo.camadas.map((c, i) => `<div class="cam" data-i="${i}" style="--c:${CORES_SOLO[i % CORES_SOLO.length]}"><div class="top"><input data-k="nome" id="cam${i}_nome" aria-label="Nome da camada" placeholder="Nome da camada" value="${esc(c.nome || "")}"><button data-a="sobe" title="Subir">↑</button><button data-a="desce" title="Descer">↓</button><button data-a="apaga" title="Apagar camada">×</button></div><div class="grid3">${CAMPOS_SOLO.map(([k, r]) => `<label class="f">${r}<input inputmode="decimal" id="cam${i}_${k}" data-k="${k}" class="${temNum(c[k]) ? "" : "falta"}" value="${temNum(c[k]) ? c[k] : ""}"></label>`).join("")}</div></div>`).join("");
+  $("camadas").innerHTML = S.solo.camadas.map((c, i) => `<div class="cam" data-i="${i}" style="--c:${CORES_SOLO[i % CORES_SOLO.length]}"><div class="top"><input data-k="nome" id="cam${i}_nome" aria-label="Nome da camada" placeholder="Nome da camada" value="${esc(c.nome || "")}"><button data-a="sobe" title="Subir">↑</button><button data-a="desce" title="Descer">↓</button><button data-a="apaga" title="Apagar camada">×</button></div><div class="grid2" style="margin-bottom:6px"><label class="f">Modelo constitutivo<select id="cam${i}_modelo" data-k="modelo">${Object.entries(MODELOS_SOLO).map(([k, m]) => `<option value="${k}"${(c.modelo || "MC") === k ? " selected" : ""}>${m.nome}</option>`).join("")}</select></label><label class="f">Drenagem<select id="cam${i}_drenagem" data-k="drenagem">${Object.entries(DRENAGENS).map(([k, t]) => `<option value="${k}"${(c.drenagem || "D") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label></div><div class="grid3">${camposDe(c).map(k => `<label class="f" title="${esc(CAMPOS[k][1])}">${CAMPOS[k][0]}<input inputmode="decimal" id="cam${i}_${k}" data-k="${k}" class="${temNum(c[k]) ? "" : "falta"}" value="${temNum(c[k]) ? c[k] : ""}"></label>`).join("")}</div></div>`).join("");
   for (const k in MODELO_PADRAO) $("mod_" + k).value = S.modelo[k];
   renderPerfil();
 }
@@ -649,7 +726,7 @@ function contrato() {
     origem_global: { x: r(o.x0), y: r(o.y0) },
     dominio_sugerido: d,
     sapatas, estacas,
-    ...(S.solo.camadas.length ? { solo: { modelo: "Mohr-Coulomb drenado", nivel_agua: S.solo.nivel_agua, camadas: S.solo.camadas } } : {}),
+    ...(S.solo.camadas.length ? { solo: { nivel_agua: S.solo.nivel_agua, camadas: S.solo.camadas.map(camadaLimpa) } } : {}),
     modelo_estacas: { fck_MPa: S.modelo.fck, bloco_espessura: S.modelo.bloco_esp, bloco_folga: S.modelo.bloco_folga, fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha },
     app: { padroes: S.padroes, origem: S.origem, dominio: S.dominio }
   };
@@ -1194,6 +1271,7 @@ function setMode(m) { mode = m; document.querySelectorAll(".tool[data-mode]").fo
 document.querySelectorAll(".tool[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function inField(ev) { const t = ev.target; return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"); }
 window.addEventListener("keydown", ev => {
+  if (!$("res").hidden) { if (ev.key === "Escape") { $("res").hidden = true; resize(); } return; }   // resultados na frente: atalhos da planta desligados
   if (inField(ev)) { if (ev.key === "Escape") ev.target.blur(); return; }
   const k = ev.key.toLowerCase();
   if ((ev.ctrlKey || ev.metaKey) && k === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
@@ -1439,6 +1517,7 @@ $("domMargin").addEventListener("change", () => { const v = num($("domMargin").v
 $("domDepth").addEventListener("change", () => { const v = num($("domDepth").value); S.dominio.profundidade = isFinite(v) && v > 0 ? v : null; refreshAll(); });
 
 function renderExport() {
+  $("projNome").value = S.projeto.nome;
   const o = origemAtual();
   $("orMode").value = S.origem.modo;
   $("orX").value = fmt(o.x0, 3); $("orY").value = fmt(o.y0, 3);
@@ -1455,7 +1534,20 @@ $("camadas").addEventListener("change", ev => {
   const k = ev.target.dataset.k, box = ev.target.closest(".cam"); if (!k || !box) return;
   pushHist(); const c = S.solo.camadas[+box.dataset.i];
   if (k === "nome") c.nome = ev.target.value.trim();
-  else { c[k] = numSolo(k, ev.target.value); ev.target.value = c[k] ?? ""; ev.target.classList.toggle("falta", c[k] === null); }
+  else if (k === "drenagem") c.drenagem = ev.target.value;
+  else if (k === "modelo") {
+    // os valores do modelo anterior ficam guardados na camada e voltam se você trocar de novo
+    c.modelo = ev.target.value;
+    for (const f of camposDe(c)) if (!temNum(c[f]) && CAMPOS[f][2] !== undefined) c[f] = inicial(c, f);
+    const id = ev.target.id; renderSolo(); $(id).focus();
+  } else { c[k] = numSolo(k, ev.target.value); ev.target.value = c[k] ?? ""; ev.target.classList.toggle("falta", c[k] === null);
+    // sugestão usual do manual do PLAXIS, só quando os dois módulos ainda estão vazios
+    if (k === "E50" && c.E50 > 0 && !temNum(c.Eoed) && !temNum(c.Eur)) {
+      c.Eoed = c.E50; c.Eur = 3 * c.E50;
+      for (const f of ["Eoed", "Eur"]) { const el = $("cam" + box.dataset.i + "_" + f); el.value = c[f]; el.classList.remove("falta"); }
+      toast("Preenchi Eoed = E50 e Eur = 3 × E50 (valores usuais). Troque se tiver ensaio.");
+    }
+  }
   mudouSolo();
 });
 $("camadas").addEventListener("click", ev => {
@@ -1465,7 +1557,7 @@ $("camadas").addEventListener("click", ev => {
   pushHist(); if (a === "apaga") cs.splice(i, 1); else [cs[i], cs[j]] = [cs[j], cs[i]];
   renderSolo(); mudouSolo();
 });
-$("camAdd").onclick = () => { pushHist(); S.solo.camadas.push({ nome: "Camada " + (S.solo.camadas.length + 1), espessura: null, gamma_unsat: null, gamma_sat: null, E: null, nu: 0.3, c: null, phi: null, psi: 0, qs: null, qb: null }); renderSolo(); mudouSolo(); $("cam" + (S.solo.camadas.length - 1) + "_nome").select(); };
+$("camAdd").onclick = () => { pushHist(); S.solo.camadas.push({ nome: "Camada " + (S.solo.camadas.length + 1), modelo: (S.solo.camadas.at(-1) || {}).modelo || "MC", drenagem: "D" }); const nova = S.solo.camadas.at(-1); for (const f of camposDe(nova)) nova[f] = inicial(nova, f); renderSolo(); mudouSolo(); $("cam" + (S.solo.camadas.length - 1) + "_nome").select(); };
 $("camEx").onclick = () => { pushHist(); S.solo = JSON.parse(JSON.stringify(SOLO_EXEMPLO)); renderSolo(); mudouSolo(); toast("Solo de exemplo carregado: troque pelos valores da sua sondagem. (Desfazer: ↶)"); };
 $("soloNA").addEventListener("change", () => { pushHist(); const v = num($("soloNA").value); S.solo.nivel_agua = isFinite(v) ? v : null; $("soloNA").value = S.solo.nivel_agua ?? ""; mudouSolo(); });
 for (const k in MODELO_PADRAO) $("mod_" + k).addEventListener("change", () => {
@@ -1523,10 +1615,117 @@ $("gridStep").onchange = () => draw();
   window.addEventListener("mouseup", () => { y0 = null; }); })();
 // salvar no navegador (conveniência; o arquivo JSON é a fonte segura)
 let saveT = 0;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("locacao-plaxis3d-v1", JSON.stringify({ e: S.elementos, p: S.padroes, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo })); } catch (e) { } }, 400); }
-function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields); if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; if (o.s) S.solo = o.s; if (o.m) Object.assign(S.modelo, o.m); for (const e of S.elementos) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("locacao-plaxis3d-v1", JSON.stringify({ e: S.elementos, p: S.padroes, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo, n: S.projeto.nome })); } catch (e) { } }, 400); }
+function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields); if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; if (o.s) S.solo = o.s; if (o.n) S.projeto.nome = o.n; if (o.m) Object.assign(S.modelo, o.m); for (const e of S.elementos) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
 
 window.addEventListener("resize", resize);
+/* =====================================================================
+   PLAXIS 3D pelo servidor local (APP_ESTACAS.bat). Sem ele, só o aviso aparece.
+   ===================================================================== */
+const LOCAL = window.__LOCAL__ || null;
+$("projNome").addEventListener("change", () => { S.projeto.nome = $("projNome").value.trim() || "Locação"; $("projNome").value = S.projeto.nome; renderExport(); save(); });
+async function pedir(rota, corpo) {
+  let r;
+  try { r = await fetch(rota, { method: corpo ? "POST" : "GET", headers: { "X-Chave": LOCAL, ...(corpo ? { "Content-Type": "application/json" } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined }); }
+  catch (e) { throw new Error("O app local não responde. A janela do APP_ESTACAS.bat ainda está aberta?"); }
+  const d = await r.json().catch(() => ({ erro: "resposta inválida do app local" }));
+  if (d.erro && !("rodando" in d) && !("ok" in d)) throw new Error(d.erro);
+  return d;
+}
+const plxMsg = (t, ruim) => { $("plxMsg").textContent = t; $("plxMsg").style.color = ruim ? "var(--err)" : ""; };
+const dadosPlx = () => ({ senha: $("plxSenha").value, porta: num($("plxPorta").value) || 10000 });
+async function infoLocal() {
+  const d = await pedir("/api/info");
+  $("plxSenha").placeholder = d.tem_senha ? "já informada" : "";
+  $("plxExeBox").hidden = !!d.exe;
+  $("plxCasos").innerHTML = `<option value="">${d.casos.length ? "escolher…" : "nenhum ainda"}</option>` + d.casos.map(c => `<option>${esc(c)}</option>`).join("");
+}
+function abrirRes(html) { const r = $("res"); r.innerHTML = html; r.hidden = false; r.scrollTop = 0; const f = r.querySelector("[data-fechar]"); if (f) f.onclick = () => { r.hidden = true; resize(); }; }
+const cabRes = (t, extra = "") => `<div class="cab"><h2>${esc(t)}</h2>${extra}<button class="btn" data-fechar>Voltar à planta</button></div>`;
+const n1 = (v, c = 0) => temNum(v) ? v.toLocaleString("pt-BR", { maximumFractionDigits: c, minimumFractionDigits: c }) : "–";
+
+/* gráfico de linhas: a série escolhida em destaque, as outras em cinza */
+function grafico(fig, series, escolhida, ex, ey, casasY) {
+  const svg = fig.querySelector("svg"), dica = fig.querySelector(".dica"), w = Math.max(280, svg.clientWidth || 420), h = 320, m = { l: 52, r: 26, t: 10, b: 40 };
+  const pts = series.flatMap(s => s.p); if (!pts.length) return;
+  const passo = d => { const p = 10 ** Math.floor(Math.log10(d / 5)); return [1, 2, 5, 10].map(k => k * p).find(k => d / k <= 6); };
+  const eixo = (vs, zero) => { let a = Math.min(...vs), b = Math.max(...vs); if (zero) { a = Math.min(a, 0); b = Math.max(b, 0); } if (b - a < 1e-9) b = a + 1; const st = passo(b - a); a = Math.floor(a / st + 1e-9) * st; b = Math.ceil(b / st - 1e-9) * st; const t = []; for (let v = a; v <= b + st / 1e3; v += st) t.push(+v.toPrecision(10)); return { a, b, t }; };
+  const X = eixo(pts.map(p => p[0]), true), Y = eixo(pts.map(p => p[1]), true), desce = ey.desce;
+  const px = x => m.l + (x - X.a) / (X.b - X.a) * (w - m.l - m.r), py = y => { const f = (y - Y.a) / (Y.b - Y.a); return m.t + (desce ? f : 1 - f) * (h - m.t - m.b); };
+  const nt = v => v.toLocaleString("pt-BR"), lin = s => s.p.map((p, i) => (i ? "L" : "M") + px(p[0]).toFixed(1) + " " + py(p[1]).toFixed(1)).join("");
+  const alvo = series.find(s => s.nome === escolhida) || series[0];
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("height", h);
+  svg.innerHTML = `<g stroke="#e3eaf4">${Y.t.map(t => `<path d="M${m.l} ${py(t)}H${w - m.r}"/>`).join("")}${X.t.map(t => `<path d="M${px(t)} ${m.t}V${h - m.b}"/>`).join("")}</g><g font-size="11" fill="#5a6f8c">${Y.t.map(t => `<text x="${m.l - 6}" y="${py(t) + 4}" text-anchor="end">${nt(t)}</text>`).join("")}${X.t.map(t => `<text x="${px(t)}" y="${h - m.b + 15}" text-anchor="middle">${nt(t)}</text>`).join("")}<text x="${(m.l + w - m.r) / 2}" y="${h - 6}" text-anchor="middle">${ex}</text><text transform="translate(12 ${(h - m.b) / 2}) rotate(-90)" text-anchor="middle">${ey.t}</text></g>${series.filter(s => s !== alvo).map(s => `<path d="${lin(s)}" fill="none" stroke="#c3cedd" stroke-width="1.5"/>`).join("")}<path d="${lin(alvo)}" fill="none" stroke="rgb(21,102,209)" stroke-width="2.2" stroke-linejoin="round"/><circle r="4.5" fill="rgb(21,102,209)" stroke="#fff" stroke-width="2" visibility="hidden"/>`;
+  const bola = svg.querySelector("circle");
+  svg.onpointermove = ev => { const r = svg.getBoundingClientRect(), k = w / r.width, mx = (ev.clientX - r.left) * k, my = (ev.clientY - r.top) * k; let b = null, bd = 1e9; for (const p of alvo.p) { const d = Math.hypot(px(p[0]) - mx, py(p[1]) - my); if (d < bd) { bd = d; b = p; } }
+    bola.setAttribute("cx", px(b[0])); bola.setAttribute("cy", py(b[1])); bola.setAttribute("visibility", "visible");
+    dica.textContent = `${alvo.nome}: ${n1(b[0])} kN, ${n1(b[1], casasY)} ${ey.u}`; dica.hidden = false;
+    const fr = fig.getBoundingClientRect(), x = px(b[0]) / k + r.left - fr.left; dica.style.left = Math.max(4, Math.min(x + 10, fig.clientWidth - dica.offsetWidth - 6)) + "px"; dica.style.top = Math.max(2, py(b[1]) / k + r.top - fr.top - 32) + "px"; };
+  svg.onpointerleave = () => { dica.hidden = true; bola.setAttribute("visibility", "hidden"); };
+}
+let resAtual = null;
+function mostrarResultado(r) {
+  const curva = [...Map.groupBy ? Map.groupBy(r.curva || [], p => p.ponto) : (r.curva || []).reduce((m, p) => m.set(p.ponto, [...(m.get(p.ponto) || []), p]), new Map())].map(([nome, ps]) => ({ nome, p: [[0, 0], ...ps.map(p => [p.carga_kN, p.recalque_mm])].filter(p => p.every(temNum)) }));
+  const normal = Object.entries(r.N || {}).map(([nome, ps]) => ({ nome, p: ps.map(p => [p.N, p.z]).filter(p => p.every(temNum)) })).filter(s => s.p.length);
+  const linhas = r.resumo || [], st = { curva: curva[0] && curva[0].nome, normal: normal[0] && normal[0].nome };
+  const sel_ = (id, ss) => `<select id="${id}">${ss.map(s => `<option>${esc(s.nome)}</option>`).join("")}</select>`;
+  const colunas = [["N no topo", "N_topo_kN"], ["N na ponta", "N_ponta_kN"], ["Atrito mobilizado", "atrito_kN"], ["Resist. lateral", "R_lateral_kN"], ["Resist. de ponta", "R_ponta_kN"], ["Resist. total", "R_total_kN"]];
+  const ruptura = !r.ok && r.fases && (r.curva || []).length;
+  const maxMs = Math.max(0, ...(r.curva || []).map(p => p.SumMstage).filter(temNum));
+  abrirRes(cabRes(r.id, `<span class="note" style="margin:0">${esc(r.data || "")}</span><button class="btn" id="resPasta">Abrir pasta</button>`)
+    + (r.erro ? `<div class="erro">${ruptura ? `<b>O cálculo não chegou ao fim</b>: parou com ${n1(maxMs * 100)} % da carga aplicada. Pode ser ruptura do solo ou problema numérico; confira no PLAXIS. Os resultados vão até esse ponto.<br>` : "<b>Não deu certo.</b> "}${esc(r.erro)}</div>` : r.calculado ? "" : `<p class="note">Modelo montado e salvo, sem calcular: ${esc(r.projeto || "")}</p>`)
+    + ((r.avisos || []).length ? `<details${r.erro ? "" : " open"}><summary style="cursor:pointer;font-weight:600">Avisos (${r.avisos.length})</summary><ul class="warns">${r.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details>` : "")
+    + `<div class="graf">${curva.length ? `<figure id="gCurva"><figcaption>Carga × recalque ${sel_("selCurva", curva)}</figcaption><svg role="img" aria-label="Curva carga por recalque"></svg><div class="dica" hidden></div></figure>` : ""}${normal.length ? `<figure id="gNormal"><figcaption>Força normal na estaca ${sel_("selNormal", normal)}</figcaption><svg role="img" aria-label="Força normal ao longo da estaca"></svg><div class="dica" hidden></div></figure>` : ""}</div>`
+    + (linhas.length ? `<div class="rol"><table><thead><tr><th>Estaca</th>${colunas.map(c => `<th>${c[0]} (kN)</th>`).join("")}<th>Mobilizado (%)</th></tr></thead><tbody>${linhas.map(l => `<tr data-e="${esc(l.estaca)}"><td>${esc(l.estaca)}${r.grupos && r.grupos[l.estaca] ? ` <span style="color:var(--muted)">${esc(r.grupos[l.estaca])}</span>` : ""}</td>${colunas.map(c => `<td>${n1(l[c[1]])}</td>`).join("")}<td>${n1(l.mobilizado_pct)}</td></tr>`).join("")}</tbody></table></div><p class="note">Compressão positiva. Mobilizado = força normal no topo ÷ resistência total informada (lateral + ponta).</p>` : "")
+    + ((r.arquivos || []).length ? `<p class="note">Arquivos: ${r.arquivos.map(a => `<a href="/resultados/${encodeURIComponent(r.id)}/${encodeURIComponent(a)}" download>${esc(a)}</a>`).join(" · ")}</p>` : ""));
+  const pinta = () => {
+    if (curva.length) { $("selCurva").value = st.curva; grafico($("gCurva"), curva, st.curva, "Carga aplicada (kN)", { t: "Recalque (mm)", u: "mm", desce: true }, 1); }
+    if (normal.length) { $("selNormal").value = st.normal; grafico($("gNormal"), normal, st.normal, "Força normal (kN)", { t: "Cota z (m)", u: "m" }, 2); }
+    document.querySelectorAll("#res tbody tr").forEach(tr => tr.classList.toggle("on", tr.dataset.e === st.normal));
+  };
+  resAtual = pinta; pinta();
+  if (curva.length) $("selCurva").onchange = e => { st.curva = e.target.value; pinta(); };
+  if (normal.length) $("selNormal").onchange = e => { st.normal = e.target.value; pinta(); };
+  document.querySelectorAll("#res tbody tr").forEach(tr => tr.onclick = () => { const e = tr.dataset.e, g = (r.grupos || {})[e]; if (normal.some(s => s.nome === e)) st.normal = e; const c = curva.find(s => s.nome === e) || curva.find(s => s.nome === g); if (c) st.curva = c.nome; pinta(); });
+  $("resPasta").onclick = () => pedir("/api/abrir_pasta", { id: r.id }).then(d => toast(d.pasta), e => toast(e.message));
+}
+window.addEventListener("resize", () => { if (resAtual && !$("res").hidden && $("res").querySelector(".graf")) resAtual(); });
+let acompanhando = false;
+async function acompanhar() {
+  if (acompanhando) return; acompanhando = true; resAtual = null;
+  $("plxRodar").disabled = true; let n = 0, falhas = 0;
+  abrirRes(cabRes("Calculando no PLAXIS 3D") + '<p id="resEtapa" role="status" style="font-size:14px;margin-bottom:8px"></p><p class="note">Pode levar de minutos a horas, conforme a malha e o número de estacas. Você pode voltar à planta; para interromper, use o próprio PLAXIS.</p><pre id="resLog" style="margin-top:10px"></pre>');
+  try {
+    for (;;) {
+      let e;
+      try { e = await pedir("/api/estado?desde=" + n); falhas = 0; } catch (err) { if (++falhas > 5) throw err; await new Promise(r => setTimeout(r, 1500)); continue; }
+      n = e.n; const t = `${Math.floor(e.segundos / 60)} min ${e.segundos % 60} s`, lg = $("resLog");
+      if (lg) { $("resEtapa").textContent = `${e.etapa} · ${t}`; if (e.log.length) { lg.textContent += e.log.join("\n") + "\n"; lg.scrollTop = lg.scrollHeight; } }
+      plxMsg(e.rodando ? `${e.etapa} · ${t}` : "");
+      if (!e.rodando) {
+        infoLocal().catch(() => { });
+        try { mostrarResultado(await pedir("/api/caso?id=" + encodeURIComponent(e.id))); }
+        catch (err) { if (lg) $("resEtapa").innerHTML = `<span class="erro" style="display:block">${esc(e.erro || err.message)}</span>`; }
+        plxMsg(e.erro ? "Terminou com erro: " + e.erro : "Concluído.", !!e.erro); break;
+      }
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  } catch (err) { plxMsg(err.message, true); }
+  acompanhando = false; $("plxRodar").disabled = false;
+}
+if (LOCAL) {
+  $("semLocal").hidden = true; $("comLocal").hidden = false;
+  infoLocal().catch(e => plxMsg(e.message, true));
+  pedir("/api/estado").then(e => { if (e.rodando) { showTab("exp"); acompanhar(); } }).catch(() => { });
+  const falha = e => plxMsg(e.message, true);
+  $("plxAbrir").onclick = () => { plxMsg("Abrindo o PLAXIS 3D…"); pedir("/api/abrir_plaxis", { ...dadosPlx(), exe: $("plxExe").value.trim() }).then(() => plxMsg("PLAXIS 3D abrindo com o servidor ligado. Espere a janela carregar antes de rodar."), falha); };
+  $("plxConferir").onclick = () => { plxMsg("Conferindo…"); pedir("/api/conferir", { contrato: contrato() }).then(d => { resAtual = null; plxMsg(""); abrirRes(cabRes("Conferência do caso") + `<pre style="max-height:none">${esc(d.resumo)}</pre>`); }, falha); };
+  $("plxRodar").onclick = () => { plxMsg("Conferindo…"); pedir("/api/conferir", { contrato: contrato() }).then(() => { plxMsg(""); $("plxConfirma").hidden = false; $("plxSim").focus(); }, falha); };
+  $("plxNao").onclick = () => { $("plxConfirma").hidden = true; };
+  $("plxSim").onclick = () => { $("plxConfirma").hidden = true; pedir("/api/rodar", { ...dadosPlx(), contrato: contrato(), so_montar: $("plxMontar").checked }).then(() => { $("plxSenha").value = ""; acompanhar(); }, falha); };
+  $("plxCasos").onchange = e => { const id = e.target.value; if (id && !acompanhando) pedir("/api/caso?id=" + encodeURIComponent(id)).then(mostrarResultado, falha); };
+}
+
 load(); loadDefaultsUI(); renderSolo(); renderTable(); renderExport();
 resize(); fit();
 window.__app = { S, contrato, importarColado, abrirArquivo, detectar, get dxf() { return dxf; }, parseDXF, carregarContrato, setMode, view, toW, toScr };

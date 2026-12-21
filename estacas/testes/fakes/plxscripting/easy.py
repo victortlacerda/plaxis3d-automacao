@@ -73,6 +73,7 @@ class Input:
         for c in ("EmbeddedBeams", "Plates", "PointLoads", "SurfaceLoads", "Soils", "Beams"):
             setattr(self, c, Colecao(c))
         self.objs = {}
+        self.geom = []
 
     def _n(self, t):
         self.cont[t] = self.cont.get(t, 0) + 1
@@ -118,6 +119,7 @@ class Input:
 
     def embeddedbeam(self, p1, p2):
         self._cmd("embeddedbeam", p1, p2)
+        self.geom.append((p1[0], p1[1], p1[2], p2[2]))
         eb = self._novo("EmbeddedBeam")
         self.EmbeddedBeams.append(eb)
         return [self._novo("Point"), self._novo("Point"), self._novo("Line", EmbeddedBeam=eb)]
@@ -210,7 +212,7 @@ class Output:
         for eb in self.e.EmbeddedBeams:
             pontos.append(eb)
         xs, ys, zs, ns = [], [], [], []
-        for (x, y, zt, zp) in GEOM:
+        for (x, y, zt, zp) in GEOM or self.e.geom:
             for k in range(11):
                 z = zt + (zp - zt) * k / 10
                 xs.append(x); ys.append(y); zs.append(z)

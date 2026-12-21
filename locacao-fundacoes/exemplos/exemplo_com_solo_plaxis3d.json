@@ -1,7 +1,7 @@
 {
   "formato": "locacao-fundacoes-plaxis3d",
   "versao": 1,
-  "gerado_em": "2026-12-21T23:10:54.216Z",
+  "gerado_em": "2026-12-21T23:20:30.917Z",
   "projeto": {
     "nome": "Exemplo com solo"
   },
@@ -210,11 +210,12 @@
     }
   ],
   "solo": {
-    "modelo": "Mohr-Coulomb drenado",
     "nivel_agua": -2.5,
     "camadas": [
       {
         "nome": "Argila arenosa",
+        "modelo": "MC",
+        "drenagem": "D",
         "espessura": 4.5,
         "gamma_unsat": 17,
         "gamma_sat": 18,
@@ -228,6 +229,8 @@
       },
       {
         "nome": "Areia compacta",
+        "modelo": "MC",
+        "drenagem": "D",
         "espessura": 24,
         "gamma_unsat": 18,
         "gamma_sat": 20,

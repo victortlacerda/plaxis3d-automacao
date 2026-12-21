@@ -13,6 +13,8 @@ import json
 import math
 from pathlib import Path
 
+from .contrato_locacao import DRENAGENS, MODELOS_SOLO, problemas_camada
+
 # Presets do GUI de malha (lidos no histórico de comandos do PLAXIS 3D 2024.2, ver sapata/)
 PRESETS_MALHA = {"very coarse": 0.1, "coarse": 0.075, "medium": 0.05, "fine": 0.035, "very fine": 0.025}
 
@@ -341,11 +343,7 @@ def conferir(caso):
     if not caso.get("camadas"):
         erros.append("nenhuma camada")
     for c in caso.get("camadas", []):
-        for k in ("espessura", "gamma_unsat", "gamma_sat", "E", "nu", "c", "phi", "qs", "qb"):
-            if c.get(k) is None:
-                erros.append(f"camada {c.get('nome')}: falta {k}")
-        if c.get("espessura", 1) <= 0 or c.get("E", 1) <= 0:
-            erros.append(f"camada {c.get('nome')}: espessura e E precisam ser > 0")
+        erros += [f"camada {c.get('nome')}: {x}" for x in problemas_camada(c)]
     nomes = set()
     for e in caso.get("estacas", []):
         n = e.get("nome")
@@ -362,10 +360,30 @@ def conferir(caso):
         raise ErroEntrada("; ".join(erros))
 
 
+def der_camadas(caso, dom):
+    return camadas_com_cotas(caso, dom["profundidade"])
+
+
+def txt_camada(c):
+    """'Hardening Soil, Drained: E50 40.000  Eoed ...' com os parâmetros do modelo da camada."""
+    mod = c.get("modelo") or "MC"
+    return (f"{MODELOS_SOLO[mod]['nome']}, {DRENAGENS[c.get('drenagem') or 'D']}: " +
+            "  ".join(f"{k} {br(c[k], 6)}" for k in MODELOS_SOLO[mod]["campos"]))
+
+
 def avisos(caso, dom, estacas, bl):
     A = []
     if caso.get("solo_de_exemplo"):
         A.append("SOLO DE EXEMPLO: informe as camadas na aba Solo do app de locação antes de calcular.")
+    for c in der_camadas(caso, dom):
+        mod = c.get("modelo") or "MC"
+        if "c" in MODELOS_SOLO[mod]["campos"] and c["c"] < 0.1:
+            A.append(f"camada {c['nome']}: c' = {br(c['c'])} kPa entra no PLAXIS como 0,1 kPa (estabilidade numérica).")
+        if mod in ("HS", "HSsmall") and c["Eur"] < 2 * c["E50"]:
+            A.append(f"camada {c['nome']}: Eur < 2·E50; o PLAXIS pode recusar a combinação.")
+        if mod == "MCC":
+            A.append(f"camada {c['nome']}: Modified Cam-Clay tem resistência nula perto da superfície (tensões baixas); "
+                     "confira a convergência.")
     fora = len(caso["camadas"]) - len(camadas_com_cotas(caso, dom["profundidade"]))
     if fora:
         A.append(f"{fora} camada(s) abaixo do fundo do modelo não entram; aumente a profundidade se precisar delas.")
@@ -405,11 +423,11 @@ def resumo(caso, der):
     L.append(f"Domínio ({d['fonte']}): x {br(d['xmin'])} a {br(d['xmax'])}, y {br(d['ymin'])} a {br(d['ymax'])}, "
              f"profundidade {br(d['profundidade'])} m;  NA em z = {br(caso['nivel_agua'])} m;  malha "
              f"{caso['malha'].get('nome', '')} ({br(der['fator_malha'], 3)})")
-    L.append("Camadas (Mohr-Coulomb, drenado):")
+    L.append("Camadas:")
     for c in der["camadas"]:
         L.append(f"  {c['nome'][:22]:<22} z {br(c['z_topo'])} a {br(c['z_base'])}  γ {br(c['gamma_unsat'], 1)}/"
-                 f"{br(c['gamma_sat'], 1)}  E {br(c['E'], 0)}  ν {br(c['nu'])}  c' {br(c['c'], 1)}  φ' {br(c['phi'], 1)}  "
-                 f"ψ {br(c['psi'], 1)}  q_s {br(c['qs'], 0)}  q_b {br(c['qb'], 0)}")
+                 f"{br(c['gamma_sat'], 1)}  q_s {br(c['qs'], 0)}  q_b {br(c['qb'], 0)}")
+        L.append("      " + txt_camada(c))
     L.append("Estacas: " + der["memoria_E"])
     for m in der["materiais"]:
         L.append(f"  {m['nome']}: D {br(m['D'])} m, γ {br(m['gamma'], 2)} kN/m³, T_início {br(m['TSkinStartMax'], 1)} "

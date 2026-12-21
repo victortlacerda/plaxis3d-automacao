@@ -55,8 +55,8 @@ Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P[
 ## Campos opcionais do solo e do modelo
 
 ```json
-"solo": { "modelo": "Mohr-Coulomb drenado", "nivel_agua": -3, "camadas": [
-  { "nome": "Argila arenosa", "espessura": 6, "gamma_unsat": 17, "gamma_sat": 18, "E": 15000, "nu": 0.3,
+"solo": { "nivel_agua": -3, "camadas": [
+  { "nome": "Argila arenosa", "modelo": "MC", "drenagem": "D", "espessura": 6, "gamma_unsat": 17, "gamma_sat": 18, "E": 15000, "nu": 0.3,
     "c": 10, "phi": 25, "psi": 0, "qs": 40, "qb": 0 } ] },
 "modelo_estacas": { "fck_MPa": 25, "bloco_espessura": 1, "bloco_folga": 0.15, "fator_carga": 1, "passos": 20, "malha": "medium" }
 ```
@@ -64,6 +64,18 @@ Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P[
 - `nivel_agua` é cota z (negativa abaixo do terreno). Camadas de cima para baixo; a última vai até o fundo do modelo.
 - Unidades: m, kN/m³, kPa (kN/m²) e graus. Se `solo` existe, todos os campos são obrigatórios, menos `qs` e `qb`
   (exigidos só pelo modelador de estacas).
+- `modelo` (padrão `MC`) define os parâmetros da camada; `drenagem` é `D` (drenado, padrão) ou `UA` (não drenado A):
+
+| `modelo` | PLAXIS | Parâmetros |
+|---|---|---|
+| `MC` | Mohr-Coulomb | E, nu, c, phi, psi |
+| `HS` | Hardening Soil | E50, Eoed, Eur, m, nu_ur, pref, c, phi, psi, OCR |
+| `HSsmall` | HS small | os do HS + G0, gamma07 |
+| `SS` | Soft Soil | lambda_mod, kappa_mod, nu_ur, c, phi, psi, OCR |
+| `MCC` | Modified Cam-Clay | lambda, kappa, M, nu_ur, e_init, phi_inter, OCR |
+| `LE` | Linear Elastic | E, nu |
+
+- Os módulos do HS são os de referência, na tensão `pref`. K0nc e Rf ficam no automático do PLAXIS.
 - Arquivo sem `solo` continua válido, mas o modelador de estacas não calcula sem um solo informado.
 
 ## Regras de evolução

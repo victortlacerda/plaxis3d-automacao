@@ -18,6 +18,16 @@ import os
 import time
 
 from .api import achar, ativar, definir, lista, nome_de, opcional, tentar, valor
+from .contrato_locacao import DRENAGENS, MODELOS_SOLO
+
+# campo do contrato -> atributo do material no Input (o 1º é o confirmado no PLAXIS 3D 2024.2, ver soiltest/docs)
+ATRIBUTOS = {
+    "E": ("ERef", "Eref", "E"), "nu": ("nu",), "c": ("cRef", "cref", "c"), "phi": ("phi", "phi_ref"), "psi": ("psi",),
+    "E50": ("E50Ref", "E50ref"), "Eoed": ("EOedRef", "EoedRef"), "Eur": ("EURRef", "EurRef"), "m": ("PowerM", "powerm"),
+    "nu_ur": ("nuUR", "nuur"), "pref": ("pRef", "pref"), "G0": ("G0Ref", "G0ref"), "gamma07": ("gamma07",),
+    "lambda_mod": ("lambdaModified",), "kappa_mod": ("kappaModified",), "lambda": ("lambda",), "kappa": ("kappa",),
+    "M": ("M",), "e_init": ("eInit",), "phi_inter": ("PhiInter",), "OCR": ("OCR",),
+}
 
 
 class EstacasPlaxis3D:
@@ -28,6 +38,8 @@ class EstacasPlaxis3D:
         self.eco = eco
         self.nomes = {"estacas": {}, "blocos": {}, "cargas": [], "materiais": {}, "curva": []}
         self.fases = []
+        self.avisos = []
+        self.nomes_solo = set()
 
     def etapa(self, msg):
         self.log.append(">>> " + msg)
@@ -35,21 +47,54 @@ class EstacasPlaxis3D:
 
     # ------------------------------------------------------------------ solo
     def _solo(self, c):
+        """Material da camada. Mohr-Coulomb drenado já rodou em sapata/. Os outros modelos usam os números do SoilModel
+        e os atributos confirmados no PLAXIS real pelo soiltest/ (criação do material e ensaios); ainda não rodaram
+        neste modelo de estacas. OCR no material: nome confirmado, efeito aqui [não testado]."""
         g, log = self.g_i, self.log
+        mod = c.get("modelo") or "MC"
+        info = MODELOS_SOLO[mod]
         mat = g.soilmat()
-        definir(log, mat, "Identification", c["nome"], ("MaterialName",))
-        tentar(log, f"{c['nome']}: SoilModel Mohr-Coulomb",
-               lambda: mat.setproperties("SoilModel", "Mohr-Coulomb"),     # [tutorial]
-               lambda: mat.setproperties("SoilModel", 2))                   # [validado]
-        definir(log, mat, "DrainageType", "Drained")
+        ident, n = c["nome"], 2
+        while ident in self.nomes_solo:             # duas camadas com o mesmo nome
+            ident, n = f"{c['nome']}_{n}", n + 1
+        self.nomes_solo.add(ident)
+        definir(log, mat, "Identification", ident, ("MaterialName",))
+        ops = [lambda: mat.setproperties("SoilModel", info["numero"]), lambda: mat.setproperties("SoilModel", info["nome"])]
+        tentar(log, f"{c['nome']}: SoilModel {info['nome']}", *ops)
+        dren = c.get("drenagem") or "D"
+        tentar(log, f"{c['nome']}: DrainageType {DRENAGENS[dren]}",
+               lambda: mat.setproperties("DrainageType", DRENAGENS[dren]),
+               lambda: mat.setproperties("DrainageType", {"D": 0, "UA": 1}[dren]))
         definir(log, mat, "gammaUnsat", c["gamma_unsat"], ("gamma_unsat",))
         definir(log, mat, "gammaSat", c["gamma_sat"], ("gamma_sat",))
-        definir(log, mat, "ERef", c["E"], ("Eref", "E"))
-        definir(log, mat, "nu", c["nu"])
-        definir(log, mat, "cRef", max(c["c"], 0.1), ("cref", "c"))
-        definir(log, mat, "phi", c["phi"], ("phi_ref",))
-        definir(log, mat, "psi", c["psi"])
+        aplicados = []
+        for k in info["campos"]:
+            nomes = ATRIBUTOS[k]
+            v = max(c[k], 0.1) if k == "c" else c[k]
+            if k == "OCR" and v == 1:
+                continue                      # padrão do PLAXIS
+            definir(log, mat, nomes[0], v, nomes[1:])
+            aplicados.append((nomes, v))
+        self._reler(c["nome"], mat, aplicados)
         return mat
+
+    def _reler(self, camada, mat, aplicados):
+        """Lê de volta os parâmetros: em alguns modelos, mudar um pode mexer em outro. Reaplica uma vez e avisa."""
+        def lido(nomes):
+            for n in nomes:
+                try:
+                    return float(valor(getattr(mat, n)))
+                except Exception:  # noqa: BLE001
+                    continue
+            return None
+
+        def errados():
+            return [(n, v, x) for n, v in aplicados for x in [lido(n)] if x is not None and abs(x - v) > 1e-3 * max(abs(v), 1e-9)]
+        ruins = errados()
+        for n, v, _ in ruins:
+            opcional(self.log, f"{camada}: reaplicar {n[0]}", lambda n=n, v=v: definir(self.log, mat, n[0], v, n[1:]))
+        for n, v, x in (errados() if ruins else []):
+            self.avisos.append(f"camada {camada}: pedi {n[0]} = {v:g} e o PLAXIS ficou com {x:g}; confira o material no Input.")
 
     # ------------------------------------------------------------------ materiais estruturais
     def _mat_estaca(self, m):
@@ -234,7 +279,9 @@ class EstacasPlaxis3D:
         for ident, f in self.fases:
             r = {"fase": ident}
             r["LogInfo"] = opcional(self.log, f"LogInfo {ident}", lambda f=f: str(valor(f.LogInfo)))
-            r["ok"] = r["LogInfo"] in ("0", 0, None) or str(r["LogInfo"]).strip() == "0"
+            if r["LogInfo"] is None:
+                self.avisos.append(f"não consegui ler se a fase {ident} terminou bem; confira no PLAXIS.")
+            r["ok"] = r["LogInfo"] is None or str(r["LogInfo"]).strip() == "0"
             res.append(r)
         return res, round(time.time() - t0, 1)
 
@@ -261,6 +308,7 @@ def rodar(s_i, g_i, caso, der, pasta, senha=None, calcular=True, eco=print):
     except Exception as e:  # noqa: BLE001
         info["erro"] = f"{type(e).__name__}: {e}"[:3000]
     info["nomes"] = m.nomes
+    info["avisos"] = m.avisos
     info["cargas"] = [{k: v for k, v in c.items() if not k.startswith("_")} for c in der["cargas"]]
     info["estacas"] = [{k: e[k] for k in ("nome", "x", "y", "z_topo", "z_ponta", "D", "comprimento", "material", "Rl",
                                          "Rp", "R_total")} for e in der["estacas"]]

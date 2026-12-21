@@ -14,7 +14,7 @@ Três formas de entrada, que podem ser misturadas:
 3. **Clique na planta**: modos Sapata (S) e Estaca (E), com captura na grade e no DXF (centro de círculo e de
    retângulo, inserção de bloco, vértices). Também gera arranjos retangulares (grupos de estacas).
 
-A aba **Solo** recebe o nível d'água e as camadas (Mohr-Coulomb drenado, com q_s e q_b para estacas), desenha o
+A aba **Solo** recebe o nível d'água e as camadas (seis modelos constitutivos, de Mohr-Coulomb a HS small, com q_s e q_b para estacas), desenha o
 perfil com as estacas e guarda as opções do modelo (fck, bloco, malha, passos). Tudo sai no mesmo JSON.
 
 Inclui tabela editável, desfazer/refazer, origem local (evita coordenadas UTM no PLAXIS), domínio sugerido e
@@ -37,7 +37,9 @@ conferências (nomes repetidos, sapatas sobrepostas, estacas a menos de 2,5 D en
 
 Este app **não** fala com o PLAXIS: ele exporta o JSON do contrato v1 (`<projeto>_plaxis3d.json`).
 
-- **Estacas:** o modelador `estacas/` do repositório `plaxis3d-automacao` já lê esse JSON. Arraste o arquivo sobre
+- **Direto pela tela:** aberto pelo `APP_ESTACAS.bat` do modelador, o app ganha o botão **Rodar no PLAXIS 3D** e mostra
+  os resultados.
+- **Estacas, pelo arquivo:** o modelador `estacas/` do repositório `plaxis3d-automacao` já lê esse JSON. Arraste o arquivo sobre
   `windows\RODAR_CASO_JSON.bat` do modelador (ou `CONFERIR_CASO_JSON.bat`, que não abre o PLAXIS). O solo e as
   opções da aba Solo vão junto. Sem solo, o modelador se recusa a calcular. Ainda não rodou no PLAXIS real.
 - **Sapatas:** ainda sem modelador que leia o contrato; o modelador de estacas as ignora e avisa.

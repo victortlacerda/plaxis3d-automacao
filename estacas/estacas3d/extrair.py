@@ -138,6 +138,7 @@ class Extrator:
         self.abrir_output()
         curva = opcional(self.log, "curva", self.curva) or []
         por = opcional(self.log, "forças nas estacas", self.forcas) or {}
+        self.dados = {"curva": curva, "N": por, "resumo": resumo_estacas(self.info, por)}
         os.makedirs(pasta, exist_ok=True)
         arqs = gravar(pasta, self.info, curva, por)
         with open(os.path.join(pasta, "extracao_log.json"), "w", encoding="utf-8") as fh:

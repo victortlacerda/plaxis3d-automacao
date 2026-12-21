@@ -6,4 +6,5 @@ where python >nul 2>nul || set PY="%LOCALAPPDATA%\Programs\Python\Python312\pyth
 rem Fluxo completo com um PLAXIS falso (nao precisa do PLAXIS).
 cd /d "%~dp0.."
 %PY% testes\teste_fluxo_falso.py
+%PY% testes\teste_app_local.py
 pause

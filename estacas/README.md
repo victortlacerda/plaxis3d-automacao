@@ -9,6 +9,15 @@ validado em `sapata/` mudou, e tudo que ainda não rodou no PLAXIS real está ma
 
 ## Como usar
 
+**App (recomendado):** dois cliques em **`APP_ESTACAS.bat`**. Abre `http://127.0.0.1:8770` no navegador com o app de
+locação ligado ao PLAXIS 3D: posicione as estacas, preencha a aba **Solo** e, na aba **PLAXIS 3D**, informe a senha do
+servidor de scripts e clique em **Rodar no PLAXIS 3D**. O andamento, a curva carga × recalque, a força normal e a
+tabela por estaca aparecem na mesma tela. Deixe a janela preta aberta. Rodar cria um projeto novo: salve antes o que
+estiver aberto no PLAXIS. Cada rodada fica numa pasta própria em `resultados\`. O servidor só atende este
+computador, e a senha não é gravada.
+
+**Sem o app:**
+
 1. Deixe o **PLAXIS 3D Input** aberto com o servidor de scripts ativo (porta 10000).
 2. Dois cliques em **`ESTACAS_PLAXIS3D.bat`**: pergunta tudo no terminal (Enter = exemplo padrão), mostra o resumo
    com os valores calculados, cria o modelo, calcula e salva em `resultados\<caso>\`.
@@ -37,7 +46,8 @@ python resultados_estacas.py [--pasta resultados\<caso>] [--abrir]
 | Parte | Como | Origem |
 |---|---|---|
 | Projeto, contorno, unidades (kN, m, dia) | igual à sapata | [validado] |
-| Solo | borehole no canto, uma `soillayer` por camada (a última vai até o fundo), Mohr-Coulomb drenado; NA pelo `Head` do borehole | [validado] com 1 camada; várias camadas [não testado] |
+| Modelo constitutivo | por camada: Mohr-Coulomb, Hardening Soil, HS small, Soft Soil, Modified Cam-Clay ou Linear Elastic; drenado ou não drenado A. Os parâmetros são relidos do PLAXIS e diferenças viram aviso | Mohr-Coulomb drenado [validado] em `sapata/`; números e atributos dos demais confirmados pelo `soiltest/` no 2024.2, sem rodada neste modelo; OCR do material [não testado] |
+| Solo | borehole no canto, uma `soillayer` por camada (a última vai até o fundo); NA pelo `Head` do borehole | [validado] com 1 camada; várias camadas [não testado] |
 | Estaca | `embeddedbeam` do **topo para a ponta** (então *start* = topo), seção circular maciça | [tutorial] |
 | Material da estaca | `embeddedbeammat` num comando só, com os mesmos identificadores do tutorial; se recusado, propriedade por propriedade | [tutorial] |
 | Peso do embedded beam | γ = γ_concreto − γ médio do solo ao longo da estaca (o embedded beam se sobrepõe ao solo; o tutorial usa 6 kN/m³) | [tutorial] |
@@ -63,8 +73,8 @@ overconsolidated clay – Case C (Pile-raft foundation)*, versão 2025.1:
 
 ## Entradas
 
-Caso em JSON (veja `exemplos/`): `id`, `titulo`, `nivel_agua`, `camadas` (nome, espessura, γ, γsat, E, ν, c', φ', ψ,
-**q_s**, **q_b**), `estaca` (fck ou E, γ do concreto, γ do embedded beam ou automático, modo de resistência),
+Caso em JSON (veja `exemplos/`): `id`, `titulo`, `nivel_agua`, `camadas` (nome, espessura, γ, γsat,
+`modelo`, `drenagem`, parâmetros do modelo, **q_s**, **q_b**; ver `locacao-fundacoes/CONTRATO.md`), `estaca` (fck ou E, γ do concreto, γ do embedded beam ou automático, modo de resistência),
 `estacas` (nome, x, y, z_topo, comprimento, D, carga_kN, grupo; opcionais TSkinStartMax/TSkinEndMax/FMax por estaca),
 `blocos` (criar, espessura, folga, E, γ, ν, tipo de carga), `carga` (fator, passos, carga padrão), `malha`,
 `dominio` (vazio = automático).
@@ -89,6 +99,7 @@ atualize as duas.
 
 `windows\TESTES_SEM_PLAXIS.bat` ou `python testes/teste_fluxo_falso.py`: roda os 3 exemplos, a locação de exemplo e
 o caminho alternativo do material com um `plxscripting` falso, e confere as contas (atrito total, F_max, Ecs, γ).
+`python testes/teste_app_local.py` testa o app local de ponta a ponta (servidor, tela e os seis modelos de solo).
 O falso aceita qualquer grafia: ele testa o fluxo, não os nomes da API real.
 
 ## Primeira rodada real (o que conferir)

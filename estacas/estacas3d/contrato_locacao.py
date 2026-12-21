@@ -149,26 +149,83 @@ def _cantos(x, y, L, W, rot):
             for u, v in ((-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2))]
 
 
-CAMPOS_SOLO = ("espessura", "gamma_unsat", "gamma_sat", "E", "nu", "c", "phi", "psi", "qs", "qb")
+# Modelos constitutivos aceitos por camada: nome no PLAXIS, número do SoilModel e parâmetros, na ordem da tela.
+# Números e nomes dos atributos confirmados no PLAXIS 3D 2024.2 (soiltest/docs/referencia-soiltest.md).
+MODELOS_SOLO = {
+    "MC": {"nome": "Mohr-Coulomb", "numero": 2, "campos": ("E", "nu", "c", "phi", "psi")},
+    "HS": {"nome": "Hardening Soil", "numero": 3,
+           "campos": ("E50", "Eoed", "Eur", "m", "nu_ur", "pref", "c", "phi", "psi", "OCR")},
+    "HSsmall": {"nome": "HS small", "numero": 4,
+                "campos": ("E50", "Eoed", "Eur", "m", "nu_ur", "pref", "c", "phi", "psi", "G0", "gamma07", "OCR")},
+    "SS": {"nome": "Soft Soil", "numero": 5,
+           "campos": ("lambda_mod", "kappa_mod", "nu_ur", "c", "phi", "psi", "OCR")},
+    "MCC": {"nome": "Modified Cam-Clay", "numero": 8,
+            "campos": ("lambda", "kappa", "M", "nu_ur", "e_init", "phi_inter", "OCR")},
+    "LE": {"nome": "Linear Elastic", "numero": 1, "campos": ("E", "nu")},
+}
+DRENAGENS = {"D": "Drained", "UA": "Undrained A"}
+CAMPOS_GERAIS = ("espessura", "gamma_unsat", "gamma_sat", "qs", "qb")
+_POSITIVOS = ("espessura", "E", "E50", "Eoed", "Eur", "pref", "G0", "gamma07", "lambda_mod", "kappa_mod", "lambda",
+              "kappa", "M", "e_init", "phi_inter")
+
+
+def problemas_camada(c, exige_estaca=True):
+    """Lista de erros de uma camada (vazia = ok). Confere modelo, campos faltando, faixas e relações entre parâmetros."""
+    mod = c.get("modelo") or "MC"
+    if mod not in MODELOS_SOLO:
+        return ["modelo constitutivo desconhecido: {}".format(mod)]
+    P = []
+    if (c.get("drenagem") or "D") not in DRENAGENS:
+        P.append("drenagem desconhecida: {}".format(c.get("drenagem")))
+    v = {}
+    for k in CAMPOS_GERAIS + MODELOS_SOLO[mod]["campos"]:
+        x = c.get(k)
+        if x is None:
+            if exige_estaca or k not in ("qs", "qb"):
+                P.append("falta {}".format(k))
+            continue
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+            P.append("{} não é número".format(k))
+            continue
+        v[k] = x
+        if k in _POSITIVOS and x <= 0:
+            P.append("{} precisa ser > 0".format(k))
+        elif x < 0:
+            P.append("{} não pode ser negativo".format(k))
+        if k in ("nu", "nu_ur") and x >= 0.5:
+            P.append("{} precisa ser < 0,5".format(k))
+        if k in ("phi", "phi_inter") and x > 60:
+            P.append("{} acima de 60 graus".format(k))
+        if k == "m" and x > 1:
+            P.append("m precisa ficar entre 0 e 1")
+        if k == "OCR" and x < 1:
+            P.append("OCR precisa ser >= 1")
+    if mod in ("SS",) and v.get("lambda_mod", 1) <= v.get("kappa_mod", 0):
+        P.append("lambda* precisa ser maior que kappa*")
+    if mod == "MCC" and v.get("lambda", 1) <= v.get("kappa", 0):
+        P.append("lambda precisa ser maior que kappa")
+    if mod in ("HS", "HSsmall") and "Eur" in v and "E50" in v and v["Eur"] <= v["E50"]:
+        P.append("Eur precisa ser maior que E50")
+    if mod == "HSsmall" and all(k in v for k in ("G0", "Eur", "nu_ur")) and v["G0"] <= v["Eur"] / (2 * (1 + v["nu_ur"])):
+        P.append("G0 precisa ser maior que Gur = Eur / (2 (1 + nu_ur)) = {:.0f} kPa".format(v["Eur"] / (2 * (1 + v["nu_ur"]))))
+    return P
 
 
 def _solo(obj):
-    """Campo opcional 'solo'. Ausente ou sem camadas -> None. q_s e q_b podem faltar (só servem para estacas)."""
+    """Campo opcional 'solo'. Ausente ou sem camadas -> None. qs e qb podem faltar (só servem para estacas).
+    Camada sem 'modelo' é Mohr-Coulomb; sem 'drenagem' é drenada (arquivos antigos continuam valendo)."""
     if not obj or not obj.get("camadas"):
         return None
     camadas = []
     for i, c in enumerate(obj["camadas"]):
         nome = str(c.get("nome") or "Camada {}".format(i + 1))
-        onde = "solo, {}".format(nome)
-        nova = {"nome": nome}
-        for k in CAMPOS_SOLO:
-            nova[k] = _f(c, k, onde, obrigatorio=k not in ("qs", "qb"))
-        if nova["espessura"] <= 0 or nova["E"] <= 0 or not 0 <= nova["nu"] < 0.5:
-            raise ContratoInvalido("{}: espessura e E precisam ser > 0 e nu entre 0 e 0,5".format(onde))
-        if min(nova[k] for k in ("gamma_unsat", "gamma_sat", "c", "phi", "psi")) < 0 or nova["phi"] > 60:
-            raise ContratoInvalido("{}: gamma, c, phi e psi não podem ser negativos (phi até 60)".format(onde))
-        if min(nova["qs"] or 0, nova["qb"] or 0) < 0:
-            raise ContratoInvalido("{}: qs e qb não podem ser negativos".format(onde))
+        P = problemas_camada(c, exige_estaca=False)
+        if P:
+            raise ContratoInvalido("solo, {}: {}".format(nome, "; ".join(P)))
+        mod = c.get("modelo") or "MC"
+        nova = {"nome": nome, "modelo": mod, "drenagem": c.get("drenagem") or "D"}
+        for k in CAMPOS_GERAIS + MODELOS_SOLO[mod]["campos"]:
+            nova[k] = c.get(k)
         camadas.append(nova)
     return {"nivel_agua": _f(obj, "nivel_agua", "solo"), "camadas": camadas}
 
@@ -282,8 +339,9 @@ def resumo(loc: Locacao) -> str:
         L.append("")
         L.append("Solo: nível d'água em z = {} m".format(_fmt(loc.solo["nivel_agua"])))
         for c in loc.solo["camadas"]:
-            L.append("  " + c["nome"] + ": " + ", ".join(
-                "{} {}".format(k, _fmt(c[k]) if c[k] is not None else "-") for k in CAMPOS_SOLO))
+            L.append("  {} ({}, {}): ".format(c["nome"], MODELOS_SOLO[c["modelo"]]["nome"], DRENAGENS[c["drenagem"]]) + ", ".join(
+                "{} {}".format(k, _fmt(c[k], 6) if c[k] is not None else "-")
+                for k in CAMPOS_GERAIS + MODELOS_SOLO[c["modelo"]]["campos"]))
     L.append("")
     if loc.avisos:
         L.append("Avisos:")
