@@ -235,5 +235,45 @@
       "margem": null,
       "profundidade": null
     }
+  },
+  "solo": {
+    "modelo": "Mohr-Coulomb drenado",
+    "nivel_agua": -3.0,
+    "camadas": [
+      {
+        "nome": "Argila arenosa",
+        "espessura": 6.0,
+        "gamma_unsat": 17.0,
+        "gamma_sat": 18.0,
+        "E": 15000.0,
+        "nu": 0.3,
+        "c": 10.0,
+        "phi": 25.0,
+        "psi": 0.0,
+        "qs": 40.0,
+        "qb": 0.0
+      },
+      {
+        "nome": "Areia compacta",
+        "espessura": 24.0,
+        "gamma_unsat": 18.0,
+        "gamma_sat": 20.0,
+        "E": 60000.0,
+        "nu": 0.3,
+        "c": 1.0,
+        "phi": 33.0,
+        "psi": 3.0,
+        "qs": 90.0,
+        "qb": 3000.0
+      }
+    ]
+  },
+  "modelo_estacas": {
+    "fck_MPa": 30,
+    "bloco_espessura": 1.2,
+    "bloco_folga": 0.15,
+    "fator_carga": 1.5,
+    "passos": 25,
+    "malha": "fine"
   }
 }

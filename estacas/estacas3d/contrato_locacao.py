@@ -119,6 +119,8 @@ class Locacao:
     dominio_sugerido: Optional[Dominio]
     avisos: List[str] = field(default_factory=list)
     caminho: str = ""
+    solo: Optional[dict] = None             # {"nivel_agua": z, "camadas": [...]}; None = não informado
+    modelo_estacas: dict = field(default_factory=dict)
 
     @property
     def elementos(self):
@@ -145,6 +147,30 @@ def _cantos(x, y, L, W, rot):
     c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
     return [(x + u * c - v * s, y + u * s + v * c)
             for u, v in ((-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2))]
+
+
+CAMPOS_SOLO = ("espessura", "gamma_unsat", "gamma_sat", "E", "nu", "c", "phi", "psi", "qs", "qb")
+
+
+def _solo(obj):
+    """Campo opcional 'solo'. Ausente ou sem camadas -> None. q_s e q_b podem faltar (só servem para estacas)."""
+    if not obj or not obj.get("camadas"):
+        return None
+    camadas = []
+    for i, c in enumerate(obj["camadas"]):
+        nome = str(c.get("nome") or "Camada {}".format(i + 1))
+        onde = "solo, {}".format(nome)
+        nova = {"nome": nome}
+        for k in CAMPOS_SOLO:
+            nova[k] = _f(c, k, onde, obrigatorio=k not in ("qs", "qb"))
+        if nova["espessura"] <= 0 or nova["E"] <= 0 or not 0 <= nova["nu"] < 0.5:
+            raise ContratoInvalido("{}: espessura e E precisam ser > 0 e nu entre 0 e 0,5".format(onde))
+        if min(nova[k] for k in ("gamma_unsat", "gamma_sat", "c", "phi", "psi")) < 0 or nova["phi"] > 60:
+            raise ContratoInvalido("{}: gamma, c, phi e psi não podem ser negativos (phi até 60)".format(onde))
+        if min(nova["qs"] or 0, nova["qb"] or 0) < 0:
+            raise ContratoInvalido("{}: qs e qb não podem ser negativos".format(onde))
+        camadas.append(nova)
+    return {"nivel_agua": _f(obj, "nivel_agua", "solo"), "camadas": camadas}
 
 
 def ler_dict(dados: dict, caminho: str = "") -> Locacao:
@@ -211,7 +237,11 @@ def ler_dict(dados: dict, caminho: str = "") -> Locacao:
     if rep:
         avisos.append("nomes repetidos: {}".format(", ".join(rep)))
 
-    return Locacao(nome=(dados.get("projeto") or {}).get("nome", ""), origem_global=origem, sapatas=sapatas,
+    solo = _solo(dados.get("solo"))
+    if solo is None:
+        avisos.append("o arquivo não traz o solo")
+
+    return Locacao(solo=solo, modelo_estacas=dict(dados.get("modelo_estacas") or {}), nome=(dados.get("projeto") or {}).get("nome", ""), origem_global=origem, sapatas=sapatas,
                    estacas=estacas, dominio_sugerido=dom, avisos=avisos, caminho=caminho)
 
 
@@ -248,6 +278,12 @@ def resumo(loc: Locacao) -> str:
         for e in loc.estacas:
             L.append("{:<10}{:>10}{:>10}{:>8}{:>8}{:>7}{:>7}{:>10}  {}".format(
                 e.nome[:9], _fmt(e.x), _fmt(e.y), _fmt(e.z_topo), _fmt(e.z_ponta), _fmt(e.comprimento), _fmt(e.D), _fmt(e.carga_kN, 1), e.grupo))
+    if loc.solo:
+        L.append("")
+        L.append("Solo: nível d'água em z = {} m".format(_fmt(loc.solo["nivel_agua"])))
+        for c in loc.solo["camadas"]:
+            L.append("  " + c["nome"] + ": " + ", ".join(
+                "{} {}".format(k, _fmt(c[k]) if c[k] is not None else "-") for k in CAMPOS_SOLO))
     L.append("")
     if loc.avisos:
         L.append("Avisos:")

@@ -1,7 +1,7 @@
 {
   "formato": "locacao-fundacoes-plaxis3d",
   "versao": 1,
-  "gerado_em": "2026-12-21T22:55:10.089Z",
+  "gerado_em": "2026-12-21T23:10:53.341Z",
   "projeto": {
     "nome": "Planta de teste"
   },
@@ -209,6 +209,14 @@
       "grupo": ""
     }
   ],
+  "modelo_estacas": {
+    "fck_MPa": 25,
+    "bloco_espessura": 1,
+    "bloco_folga": 0.15,
+    "fator_carga": 1,
+    "passos": 20,
+    "malha": "medium"
+  },
   "app": {
     "padroes": {
       "sapata": {

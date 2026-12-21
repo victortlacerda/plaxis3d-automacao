@@ -13,7 +13,8 @@ validado em `sapata/` mudou, e tudo que ainda não rodou no PLAXIS real está ma
 2. Dois cliques em **`ESTACAS_PLAXIS3D.bat`**: pergunta tudo no terminal (Enter = exemplo padrão), mostra o resumo
    com os valores calculados, cria o modelo, calcula e salva em `resultados\<caso>\`.
    - Ou arraste um `.json` sobre `windows\RODAR_CASO_JSON.bat`: serve um caso salvo **ou o JSON exportado pelo
-     app de locação** (`<projeto>_plaxis3d.json`); solo e demais dados vêm do exemplo padrão.
+     app de locação** (`<projeto>_plaxis3d.json`); o solo vem da aba Solo do app.
+     Sem solo no arquivo, o programa mostra o resumo e **para**, em vez de calcular com o solo de exemplo.
    - `windows\CONFERIR_CASO_JSON.bat` só mostra o resumo e os avisos, sem abrir o PLAXIS.
 3. Com o projeto calculado aberto, **`RESULTADOS_ESTACAS.bat`** lê o Output do caso mais recente.
 

@@ -74,11 +74,45 @@ for ex in ("estaca_isolada", "grupo_2x2_bloco", "tutorial_bentley_caso_c_estaca"
     rodar(ex, ["--projeto", arq], E.ler(arq))
 
 loc = str(RAIZ / "exemplos" / "locacao_exemplo_plaxis3d.json")
-caso_loc, _ = E.de_locacao(loc, E.padrao())
+caso_loc, _ = E.de_locacao(loc)
 rodar("locação", ["--locacao", loc], caso_loc)
 
 arq = str(RAIZ / "exemplos" / "estaca_isolada.json")
 rodar("grafia alternativa", ["--projeto", arq], E.ler(arq), recusar={"embeddedbeammat*"})
+
+# solo vindo do app de locação
+checar("solo_de_exemplo" not in caso_loc and caso_loc["estaca"]["fck"] == 30 and caso_loc["malha"]["nome"] == "fine"
+       and caso_loc["blocos"]["espessura"] == 1.2 and caso_loc["carga"]["fator"] == 1.5, "solo e opções lidos do JSON do app")
+L = json.load(open(loc, encoding="utf-8"))
+L["solo"] = {"nivel_agua": -7.5, "camadas": [dict(L["solo"]["camadas"][0], nome="Silte", espessura=3.0, qs=25.0),
+                                               dict(L["solo"]["camadas"][1], nome="Areia", espessura=10.0, qb=4000.0),
+                                               dict(L["solo"]["camadas"][1], nome="Muito funda", espessura=90.0),
+                                               dict(L["solo"]["camadas"][1], nome="Fora", espessura=5.0)]}
+c2, _ = E.de_locacao(L)
+d2 = E.derivados(c2)
+checar(c2["nivel_agua"] == -7.5 and [x["nome"] for x in d2["camadas"]] == ["Silte", "Areia", "Muito funda"]
+       and all(x.get("espessura_modelo", x["espessura"]) > 0 for x in d2["camadas"]),
+       "camadas e NA próprios chegam ao modelo; camada abaixo do fundo sai")
+checar(any("abaixo do fundo" in a for a in d2["avisos"]), "aviso de camada abaixo do fundo")
+del L["solo"]
+with tempfile.TemporaryDirectory() as t:
+    semsolo = os.path.join(t, "sem_solo.json")
+    json.dump(L, open(semsolo, "w", encoding="utf-8"))
+    for op in ("--projeto", "--locacao"):
+        F.LOG.clear()
+        checar(P.main([op, semsolo, "--senha", "x", "--pasta", t, "--sim"]) == 2 and not F.LOG,
+               f"{op} sem solo: recusa calcular e não toca no PLAXIS")
+        checar(P.main([op, semsolo, "--pasta", t, "--so-conferir"]) == 0, f"{op} sem solo: só conferir funciona")
+    salvo = os.path.join(t, "Planta_de_teste_estacas", "caso.json")
+    checar(P.main(["--projeto", salvo, "--senha", "x", "--pasta", t, "--sim"]) == 2, "caso salvo sem solo também é recusado")
+    checar(P.main(["--locacao", semsolo, "--projeto", arq, "--senha", "x", "--pasta", t, "--sim"]) == 0,
+           "sem solo no JSON, mas com --projeto: usa o solo do projeto")
+import builtins  # noqa: E402
+from estacas3d import terminal as T  # noqa: E402
+_in = builtins.input
+builtins.input = lambda *_: "15.000"
+checar(T.num("Módulo de elasticidade E'", 60000.0) == 15000 and T.num("Espessura", 6.0) == 15, "15.000 = quinze mil só em E e q_b")
+builtins.input = _in
 
 # cálculos à mão (exemplo padrão): q_s = 40 e 90 kPa, D = 0,5 m, camadas 0–6 e 6–12 m
 c = E.ler(str(RAIZ / "exemplos" / "estaca_isolada.json"))

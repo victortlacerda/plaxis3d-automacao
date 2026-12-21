@@ -38,9 +38,15 @@ def main(argv=None, s_i=None, g_i=None):
     ap.add_argument("--sim", action="store_true", help="não pede confirmação")
     a = ap.parse_args(argv)
 
-    caso = E.ler(a.projeto) if a.projeto else E.padrao()
+    try:
+        caso = E.ler(a.projeto) if a.projeto else E.padrao()
+        av = []
+        if a.locacao:
+            caso, av = E.de_locacao(a.locacao, caso if a.projeto else None)
+    except (OSError, ValueError) as e:          # inclui JSON inválido, ContratoInvalido e ErroEntrada
+        print("ERRO ao ler os dados: " + str(e))
+        return 2
     if a.locacao:
-        caso, av = E.de_locacao(a.locacao, caso)
         for x in av:
             print("(aviso) " + x)
     if not a.projeto and not a.locacao:
@@ -58,6 +64,10 @@ def main(argv=None, s_i=None, g_i=None):
     print(f"\nCaso salvo em {os.path.join(pasta, 'caso.json')}")
     if a.so_conferir:
         return 0
+    if caso.get("solo_de_exemplo"):
+        print("\nPAREI AQUI: o arquivo de locação não traz o solo e eu não calculo com o solo de exemplo.\n"
+              "Preencha a aba Solo do app de locação e exporte de novo, ou use --projeto com um caso que tenha as camadas.")
+        return 2
     if not a.sim and not (a.projeto or a.locacao):
         from estacas3d.terminal import sim
         if not sim("Criar o modelo no PLAXIS 3D agora?", True):

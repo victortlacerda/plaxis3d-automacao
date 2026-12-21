@@ -1,6 +1,9 @@
 # Histórico de versões
 
 ## Não lançado
+- `locacao-fundacoes/` e `estacas/`: solo e opções do modelo entram no app de locação e vão no mesmo JSON (campos
+  opcionais `solo` e `modelo_estacas`); sem solo, `estacas/` não calcula. Corrigidos: camada abaixo do fundo do modelo
+  gerava espessura negativa; no terminal, digitar 15.000 em E ou q_b virava 15.
 - `locacao-fundacoes/` (novo): app web de locação de sapatas e estacas (coordenadas, DXF ou clique) que exporta o JSON
   do contrato v1 lido por `estacas/`; leitor em Python e conversor de DWG para DXF (conversor não testado).
 - `estacas/` (novo, [não testado] no PLAXIS real): estacas como embedded beam no PLAXIS 3D, com os identificadores do

@@ -52,6 +52,20 @@ Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P[
 - Estaca: `nome`, `x`, `y`, `z_topo`, `comprimento`, `D`.
 - `carga_kN` e `grupo` são opcionais (0 e vazio).
 
+## Campos opcionais do solo e do modelo
+
+```json
+"solo": { "modelo": "Mohr-Coulomb drenado", "nivel_agua": -3, "camadas": [
+  { "nome": "Argila arenosa", "espessura": 6, "gamma_unsat": 17, "gamma_sat": 18, "E": 15000, "nu": 0.3,
+    "c": 10, "phi": 25, "psi": 0, "qs": 40, "qb": 0 } ] },
+"modelo_estacas": { "fck_MPa": 25, "bloco_espessura": 1, "bloco_folga": 0.15, "fator_carga": 1, "passos": 20, "malha": "medium" }
+```
+
+- `nivel_agua` é cota z (negativa abaixo do terreno). Camadas de cima para baixo; a última vai até o fundo do modelo.
+- Unidades: m, kN/m³, kPa (kN/m²) e graus. Se `solo` existe, todos os campos são obrigatórios, menos `qs` e `qb`
+  (exigidos só pelo modelador de estacas).
+- Arquivo sem `solo` continua válido, mas o modelador de estacas não calcula sem um solo informado.
+
 ## Regras de evolução
 
 - Campo novo entra como **opcional** com padrão que mantém o comportamento atual (mesma regra do `plaxis3d-automacao`).

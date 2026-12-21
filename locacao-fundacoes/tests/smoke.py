@@ -74,9 +74,43 @@ async def main():
         r = await pg.evaluate("t => __app.importarColado(t)", sem)
         checar(r["n"] == 2, "colagem sem cabeçalho (x;y)")
 
-        # 5) reabrir o JSON
+        # 5) solo: exemplo, edição, vírgula e milhar, avisos, desfazer
+        await pg.evaluate("c => __app.carregarContrato(c)", c)
+        await pg.click("#tabs button[data-t=solo]")
+        checar("Solo não informado" in await pg.inner_text("#warns") or "Solo não informado" in await pg.evaluate("document.getElementById('warns').textContent"), "avisa quando falta o solo")
+        await pg.click("#camAdd")
+        checar("falta" in await pg.evaluate("document.getElementById('warns').textContent"), "camada nova acusa campos vazios")
+        await pg.click("#camEx")
+        async def poe(i, v):
+            await pg.fill("#" + i, v); await pg.press("#" + i, "Tab")
+        await poe("soloNA", "-2,5"); await poe("cam0_espessura", "4,5"); await poe("cam0_E", "12.000"); await poe("cam1_qb", "2500")
+        foco = await pg.evaluate("document.activeElement.id")
+        s = await pg.evaluate("__app.contrato().solo")
+        checar(s["nivel_agua"] == -2.5 and s["camadas"][0]["espessura"] == 4.5 and s["camadas"][0]["E"] == 12000 and s["camadas"][1]["qb"] == 2500, "NA, vírgula decimal e 12.000 = doze mil")
+        checar(bool(foco), "Tab mantém o foco entre os campos")
+        await poe("mod_fck", "30")
+        checar(await pg.evaluate("__app.contrato().modelo_estacas.fck_MPa") == 30, "fck vai no contrato")
+        await poe("cam1_qb", "0")
+        checar("sem resistência de ponta" in await pg.evaluate("document.getElementById('warns').textContent"), "avisa ponta com q_b = 0")
+        await pg.click("#btnUndo")
+        checar(await pg.input_value("#cam1_qb") == "2500", "desfazer volta o solo")
+        await pg.click(".cam[data-i='1'] button[data-a=sobe]")
+        checar(await pg.input_value("#cam0_nome") == "Areia compacta", "reordenar camadas")
+        await pg.click("#btnUndo")
+        checar(await pg.locator("#perfil svg").count() == 1, "perfil desenhado")
+        await pg.screenshot(path=os.path.join(RAIZ, "tests", "smoke_solo.png"))
+        com_solo = await pg.evaluate("__app.contrato()")
+        with open(os.path.join(RAIZ, "exemplos", "exemplo_com_solo_plaxis3d.json"), "w", encoding="utf-8") as fh:
+            com_solo["projeto"]["nome"] = "Exemplo com solo"
+            json.dump(com_solo, fh, indent=2, ensure_ascii=False)
+        await pg.wait_for_timeout(600); await pg.reload()
+        checar(await pg.input_value("#cam0_E") == "12000", "solo lembrado ao recarregar")
+
+        # 6) reabrir o JSON
         n = await pg.evaluate("c => __app.carregarContrato(c)", c)
-        checar(n == 9, "JSON reabre no app")
+        checar(n == 9 and await pg.evaluate("__app.S.solo.camadas.length") == 0, "JSON sem solo reabre e não mistura o solo anterior")
+        await pg.evaluate("c => __app.carregarContrato(c)", com_solo)
+        checar(await pg.input_value("#cam0_espessura") == "4.5" and await pg.input_value("#mod_fck") == "30", "JSON com solo reabre com camadas e opções")
 
         await pg.screenshot(path=os.path.join(RAIZ, "tests", "smoke.png"))
         checar(not erros, "sem erros de JavaScript " + str(erros))

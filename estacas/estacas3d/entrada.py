@@ -80,7 +80,7 @@ def ler(caminho):
     with open(caminho, encoding="utf-8-sig") as fh:
         dados = json.load(fh)
     if dados.get("formato") == "locacao-fundacoes-plaxis3d":
-        return de_locacao(dados, padrao())[0]
+        return de_locacao(dados)[0]
     return mesclar(padrao(), dados)
 
 
@@ -93,7 +93,9 @@ def salvar(caso, caminho):
 # ---------------------------------------------------------------------- importação do app de locação
 def de_locacao(dados_ou_caminho, base=None):
     """Troca as estacas do caso pelas do contrato v1 do app de locação. Devolve (caso, avisos).
-    Sapatas do contrato são ignoradas aqui (vão para o modelador de sapatas)."""
+    Sapatas do contrato são ignoradas aqui (vão para o modelador de sapatas).
+    Se o contrato traz o solo, ele vale sobre o do caso base. Sem solo no contrato e sem caso base, o caso sai com
+    "solo_de_exemplo": True e o programa se recusa a calcular."""
     from . import contrato_locacao as CL
     if isinstance(dados_ou_caminho, (str, Path)):
         loc = CL.carregar(str(dados_ou_caminho))
@@ -113,6 +115,23 @@ def de_locacao(dados_ou_caminho, base=None):
         d = loc.dominio_sugerido
         caso["dominio_locacao"] = {"xmin": d.xmin, "xmax": d.xmax, "ymin": d.ymin, "ymax": d.ymax,
                                    "profundidade": d.profundidade}
+    if loc.solo:
+        caso["camadas"] = copy.deepcopy(loc.solo["camadas"])
+        caso["nivel_agua"] = loc.solo["nivel_agua"]
+        caso.pop("solo_de_exemplo", None)
+    elif base is None:
+        caso["solo_de_exemplo"] = True
+        avisos.append("sem solo no arquivo: o resumo usa o SOLO DE EXEMPLO do programa.")
+    m = loc.modelo_estacas
+    for chave, (grupo, campo) in {"fck_MPa": ("estaca", "fck"), "bloco_espessura": ("blocos", "espessura"),
+                                  "bloco_folga": ("blocos", "folga"), "fator_carga": ("carga", "fator"),
+                                  "passos": ("carga", "passos")}.items():
+        if m.get(chave) is not None:
+            caso[grupo][campo] = m[chave]
+    if m.get("malha"):
+        if m["malha"] not in PRESETS_MALHA:
+            raise ErroEntrada(f"malha desconhecida: {m['malha']}")
+        caso["malha"] = {"nome": m["malha"]}
     if loc.nome:
         caso["id"] = _slug(loc.nome) + "_estacas"
     return caso, avisos
@@ -144,6 +163,7 @@ def camadas_com_cotas(caso, profundidade=None):
         c2["z_base"] = z
         out.append(c2)
     if profundidade is not None and out:
+        out = [c for c in out if c["z_topo"] > -profundidade + 1e-9]      # camadas abaixo do fundo do modelo saem
         out[-1]["z_base"] = -profundidade
         out[-1]["espessura_modelo"] = out[-1]["z_topo"] + profundidade
     return out
@@ -344,6 +364,11 @@ def conferir(caso):
 
 def avisos(caso, dom, estacas, bl):
     A = []
+    if caso.get("solo_de_exemplo"):
+        A.append("SOLO DE EXEMPLO: informe as camadas na aba Solo do app de locação antes de calcular.")
+    fora = len(caso["camadas"]) - len(camadas_com_cotas(caso, dom["profundidade"]))
+    if fora:
+        A.append(f"{fora} camada(s) abaixo do fundo do modelo não entram; aumente a profundidade se precisar delas.")
     for e in estacas:
         if e["z_ponta"] <= -dom["profundidade"] + 1.0:
             A.append(f"{e['nome']}: ponta a menos de 1 m do fundo do modelo; aumente a profundidade.")

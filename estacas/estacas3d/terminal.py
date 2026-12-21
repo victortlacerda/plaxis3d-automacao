@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 
 from . import entrada as E
 
@@ -27,6 +28,10 @@ def num(prompt, padrao=None, lo=None, hi=None, lo_incl=True, unidade="", vazio_o
                 return padrao
             print("    ! Digite um valor.")
             continue
+        # o padrão aparece como "15.000": nesses campos, digitar "15.000" também é quinze mil
+        if ((padrao or 0) >= 1000 or prompt.startswith(("Módulo", "Resistência de ponta"))) and \
+                re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", t):
+            t = t.replace(".", "")
         try:
             v = float(t.replace(",", "."))
         except ValueError:
