@@ -80,7 +80,7 @@ Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P[
 
 ## Campo opcional: radiers
 
-Lista lida por `radier/` (`radier3d.contas.ler_radiers`). Os modeladores de estacas e sapatas a ignoram.
+Lista lida pelo repositório [`radier`](https://github.com/victortlacerda/radier) (`radier3d.contas.ler_radiers`). Os modeladores de estacas e sapatas a ignoram.
 
 ```json
 "radiers": [
