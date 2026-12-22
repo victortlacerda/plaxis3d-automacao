@@ -781,8 +781,8 @@ const rot = k => CAMPOS[k][0].replace(/ \(.*\)$/, "");
 function camadaLimpa(c) { const o = { nome: c.nome, modelo: c.modelo || "MC", drenagem: c.drenagem || "D" }; for (const k of camposDe(c)) o[k] = c[k] ?? null; return o; }
 const CORES_SOLO = ["#d9b98a", "#e9d59b", "#b98f6b", "#c9c2b0", "#a9b8a2", "#d7a78f", "#9aa5b1", "#cbb7d0"];
 const SOLO_EXEMPLO = { nivel_agua: -3, camadas: [
-  { nome: "Argila arenosa", espessura: 6, gamma_unsat: 17, gamma_sat: 18, E: 15000, nu: 0.3, c: 10, phi: 25, psi: 0, qs: 40, qb: 0 },
-  { nome: "Areia compacta", espessura: 24, gamma_unsat: 18, gamma_sat: 20, E: 60000, nu: 0.3, c: 1, phi: 33, psi: 3, qs: 90, qb: 3000 }] };
+  { nome: "Argila arenosa (exemplo)", espessura: 6, gamma_unsat: 17, gamma_sat: 18, E: 15000, nu: 0.3, c: 10, phi: 25, psi: 0, qs: 40, qb: 0 },
+  { nome: "Areia compacta (exemplo)", espessura: 24, gamma_unsat: 18, gamma_sat: 20, E: 60000, nu: 0.3, c: 1, phi: 33, psi: 3, qs: 90, qb: 3000 }] };
 const temNum = v => typeof v === "number" && isFinite(v);
 // "15.000" em campo de valor grande é quinze mil, não quinze
 function numSolo(k, t) { t = String(t).trim(); if (CAMPOS_GRANDES.includes(k) && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ""); const v = num(t); return isFinite(v) ? v : null; }
