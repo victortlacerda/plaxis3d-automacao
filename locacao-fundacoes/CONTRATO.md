@@ -78,6 +78,35 @@ Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P[
 - Os módulos do HS são os de referência, na tensão `pref`. K0nc e Rf ficam no automático do PLAXIS.
 - Arquivo sem `solo` continua válido, mas o modelador de estacas não calcula sem um solo informado.
 
+## Campo opcional: radiers
+
+Lista lida por `radier/` (`radier3d.contas.ler_radiers`). Os modeladores de estacas e sapatas a ignoram.
+
+```json
+"radiers": [
+  { "nome": "R1", "contorno": [[0, 0], [18, 0], [18, 12], [0, 12]], "z": -1, "d": 0.8,
+    "fck_MPa": 30, "E": null, "nu": 0.2, "gamma": 25, "q_kPa": 10,
+    "pilares": [ { "nome": "P1", "x": 3, "y": 3, "N_kN": 1200 } ],
+    "interface": false, "escavar": false, "ligacao_estacas": "rigida" } ],
+"modelo_radier": { "fator_carga": 1, "passos": 20, "malha": "medium", "refino": 0.5 }
+```
+
+| Campo | Significado | Padrão |
+|---|---|---|
+| `contorno` | vértices locais, 3 ou mais, em qualquer sentido; retângulo girado também vai como vértices | obrigatório |
+| `z` | base do radier (contato com o solo), que é o plano da placa; <= 0 | 0 |
+| `d` | espessura (m) | 0,6 |
+| `E` | módulo (kN/m²); sem ele, Ecs da NBR 6118 pelo `fck_MPa` | fck = 25 |
+| `nu`, `gamma` | Poisson e peso específico do concreto (kN/m³) | 0,2 e 25 |
+| `q_kPa` | carga distribuída em toda a área, positiva para baixo | 0 |
+| `pilares` | cargas pontuais verticais, `N_kN` positivo para baixo, dentro do contorno | vazio |
+| `interface` | interface solo-placa sob o radier | false |
+| `escavar` | remove o solo entre o terreno e a base | false (o solo fica) |
+| `ligacao_estacas` | `rigida`, `rotulada` ou `livre`; só o radier estaqueado usa | rigida |
+
+`modelo_radier` traz as opções do cálculo; `refino` é o fator de malha na área do radier (1 = sem refino).
+Sem ele, valem `fator_carga`, `passos` e `malha` de `modelo_estacas`.
+
 ## Regras de evolução
 
 - Campo novo entra como **opcional** com padrão que mantém o comportamento atual (mesma regra do `plaxis3d-automacao`).
