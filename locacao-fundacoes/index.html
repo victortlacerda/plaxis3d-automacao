@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Locação de Fundações → PLAXIS 3D</title>
-<meta name="claude:search" content="Ferramenta de engenharia geotécnica para locar sapatas e estacas em planta. Recebe coordenadas coladas do Excel, desenho DXF ou cliques na tela e exporta um JSON para modelagem no PLAXIS 3D. Tela com planta em grade, tabela editável e painéis laterais.">
+<meta name="claude:search" content="Ferramenta de engenharia geotécnica para locar sapatas, estacas e radier em planta. Recebe coordenadas coladas do Excel, desenho DXF ou cliques na tela e exporta um JSON para modelagem no PLAXIS 3D. Tela com planta em grade, tabela editável e painéis laterais.">
 <style>
 :root{
   --accent: rgb(21,102,209);
@@ -116,6 +116,7 @@ table.el select{min-width:84px}
 .cam .top input{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--border);border-radius:5px;font-weight:600;font-size:12.5px}
 .cam .top button{border:1px solid var(--border);background:#fff;border-radius:5px;width:26px;height:26px;cursor:pointer;color:var(--muted)}
 .cam .top button:hover{color:var(--accent);border-color:var(--accent)}
+.cam textarea{min-height:74px}.cam .chk{margin-top:6px}
 .cam input.falta{border-color:var(--warn);background:#fff8ec}
 #res{position:absolute;inset:0;z-index:20;background:var(--surface);overflow:auto;padding:14px 18px 30px}
 #res .cab{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -138,6 +139,8 @@ table.el select{min-width:84px}
 #perfil svg{width:100%;display:block}
 pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:8px;max-height:260px;overflow:auto;white-space:pre}
 @media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr}aside{max-height:40vh}header{grid-column:1}}
+#res .rampa{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-top:6px}
+#res .rampa i{flex:1;height:10px;border-radius:3px}
 </style>
 </head>
 <body>
@@ -146,16 +149,17 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
   <div class="logo">F</div>
   <div>
     <h1>Locação de Fundações → PLAXIS 3D</h1>
-    <div class="sub">Sapatas e estacas por coordenadas, desenho DXF ou clique na planta</div>
+    <div class="sub">Sapatas, estacas e radier por coordenadas, desenho DXF ou clique na planta</div>
   </div>
   <div class="sp"></div>
-  <span class="pill" id="pillCount">0 sapatas · 0 estacas</span>
+  <span class="pill" id="pillCount">0 sapatas · 0 estacas · 0 radiers</span>
   <span class="pill">contrato v1</span>
 </header>
 
 <aside>
   <div class="tabs" id="tabs">
     <button data-t="el" class="on">Elementos</button>
+    <button data-t="rad">Radier</button>
     <button data-t="dxf">DXF / DWG</button>
     <button data-t="tab">Coordenadas</button>
     <button data-t="solo">Solo</button>
@@ -208,7 +212,37 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
     </div>
     <div class="sec">
       <h3>Atalhos</h3>
-      <p class="note"><b>V</b> selecionar · <b>S</b> sapata · <b>E</b> estaca · <b>F</b> enquadrar · <b>Del</b> apagar · <b>Ctrl+Z / Ctrl+Y</b> desfazer/refazer · <b>Ctrl+A</b> tudo · setas movem a seleção pelo passo da grade.<br>Roda do mouse = zoom; arrastar com botão do meio, botão direito ou <b>espaço</b> = mover a vista. Arrastar no vazio (modo V) seleciona por janela.</p>
+      <p class="note"><b>V</b> selecionar · <b>S</b> sapata · <b>E</b> estaca · <b>R</b> radier · <b>P</b> pilar · <b>F</b> enquadrar · <b>Del</b> apagar · <b>Ctrl+Z / Ctrl+Y</b> desfazer/refazer · <b>Ctrl+A</b> tudo · setas movem a seleção pelo passo da grade.<br>Roda do mouse = zoom; arrastar com botão do meio, botão direito ou <b>espaço</b> = mover a vista. Arrastar no vazio (modo V) seleciona por janela.</p>
+    </div>
+  </div>
+
+  <!-- ===== RADIER ===== -->
+  <div class="pane" id="p-rad">
+    <div class="sec">
+      <h3>Novo radier retangular</h3>
+      <div class="box">
+        <div class="grid3">
+          <label class="f">Centro x (m)<input inputmode="decimal" id="rrX" value="0"></label>
+          <label class="f">Centro y (m)<input inputmode="decimal" id="rrY" value="0"></label>
+          <label class="f">Rotação (graus)<input inputmode="decimal" id="rrRot" value="0"></label>
+          <label class="f">Lado em x (m)<input inputmode="decimal" id="rrLx" value="18"></label>
+          <label class="f">Lado em y (m)<input inputmode="decimal" id="rrLy" value="12"></label>
+          <label class="f">&nbsp;<button class="btn pri" id="rrGo">Criar</button></label>
+        </div>
+        <p class="note">Outra forma: use a ferramenta <b>Radier</b> e clique os vértices na planta, ou marque a camada como <b>Radiers</b> na aba DXF. Coordenadas globais.</p>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Radiers</h3>
+      <div id="radiers"></div>
+    </div>
+    <div class="sec">
+      <h3>Pilares por clique</h3>
+      <div class="grid2">
+        <label class="f">Carga N de cada pilar novo (kN)<input inputmode="decimal" id="pilN" value="1000"></label>
+        <label class="f">Refino da malha no radier (0 a 1)<input inputmode="decimal" id="mod_refino"></label>
+      </div>
+      <p class="note">A ferramenta <b>Pilar</b> põe a carga no radier que você clicar. Refino: 1 = igual ao resto da malha; menor = malha mais fina. Fator nas cargas, passos e malha ficam na aba Solo.</p>
     </div>
   </div>
 
@@ -304,7 +338,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <div id="perfil"></div>
     </div>
     <div class="sec">
-      <h3>Modelo das estacas</h3>
+      <h3>Opções do modelo</h3>
       <div class="grid3">
         <label class="f">fck (MPa)<input inputmode="decimal" id="mod_fck"></label>
         <label class="f">Bloco: espess. (m)<input inputmode="decimal" id="mod_bloco_esp"></label>
@@ -313,7 +347,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <label class="f">Passos mínimos<input inputmode="decimal" id="mod_passos"></label>
         <label class="f">Malha<select id="mod_malha"><option>very coarse</option><option>coarse</option><option>medium</option><option>fine</option><option>very fine</option></select></label>
       </div>
-      <p class="note">Estacas com o mesmo <b>Grupo</b> na tabela ficam sob um bloco.</p>
+      <p class="note">Estacas com o mesmo <b>Grupo</b> na tabela ficam sob um bloco. fck e bloco valem para estacas; o fck do radier fica na aba Radier.</p>
     </div>
   </div>
 
@@ -340,7 +374,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <label class="f">Profundidade (m)<input type="number" id="domDepth" step="0.5" placeholder="auto"></label>
       </div>
       <div class="kv" id="domKv" style="margin-top:8px"></div>
-      <p class="note">Automático: folga = máx(2 × maior lado de sapata, 10 × maior diâmetro de estaca, 5 m); profundidade = máx(2 × maior lado abaixo da sapata mais funda, ponta mais funda + máx(5 m, 0,5 × maior comprimento)). É só ponto de partida: o app de modelagem decide o domínio final.</p>
+      <p class="note">Automático: folga = máx(2 × maior lado de sapata, 10 × maior diâmetro de estaca, 1,5 × largura do radier, 5 m); profundidade = máx(2 × maior lado abaixo da sapata mais funda, 2 × largura abaixo do radier, ponta mais funda + máx(5 m, 0,5 × maior comprimento)). É só ponto de partida: o app de modelagem decide o domínio final.</p>
     </div>
     <div class="sec">
       <h3>Conferências</h3>
@@ -349,7 +383,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
     <div class="sec">
       <h3>Calcular no PLAXIS 3D</h3>
       <label class="f">Nome do projeto<input id="projNome" maxlength="60"></label>
-      <p class="note" id="semLocal">Para calcular daqui, abra o app pelo <b>APP_ESTACAS.bat</b> no computador do PLAXIS. Nesta página você monta o caso e baixa o arquivo.</p>
+      <p class="note" id="semLocal">Para calcular daqui, abra o app no computador do PLAXIS: <b>APP_ESTACAS.bat</b> para estacas ou <b>APP_RADIER.bat</b> para radier. Nesta página você monta o caso e baixa o arquivo.</p>
       <div id="comLocal" hidden>
         <div class="grid2" style="margin-top:6px">
           <label class="f">Senha do servidor (3D)<input type="password" id="plxSenha" autocomplete="off"></label>
@@ -379,7 +413,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <button class="btn" id="clearAll">Limpar tudo</button>
         <input type="file" id="fileJson" accept=".json" hidden>
       </div>
-      <p class="note">O JSON é o <b>contrato v1</b> lido pelo modelador de estacas: também dá para arrastá-lo sobre <b>windows/RODAR_CASO_JSON.bat</b>. Leva a locação, o solo e as opções do modelo, e também reabre aqui.</p>
+      <p class="note">O JSON é o <b>contrato v1</b> lido pelos modeladores: também dá para arrastá-lo sobre <b>windows/RODAR_CASO_JSON.bat</b>. Leva a locação, o solo e as opções do modelo, e também reabre aqui.</p>
       <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Pré-visualizar JSON</summary><pre class="json" id="jsonPrev"></pre></details>
     </div>
   </div>
@@ -394,6 +428,10 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Sapata <kbd>S</kbd></button>
     <button class="tool" data-mode="estaca" title="Clique na planta para posicionar estacas">
       <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Estaca <kbd>E</kbd></button>
+    <button class="tool" data-mode="radier" title="Clique os vértices do radier; feche no primeiro ponto ou com Enter">
+      <svg viewBox="0 0 16 16"><path d="M2 4l7-2 5 4-1 7-9 1z" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Radier <kbd>R</kbd></button>
+    <button class="tool" data-mode="pilar" title="Clique dentro de um radier para pôr um pilar">
+      <svg viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="6" fill="currentColor"/></svg>Pilar <kbd>P</kbd></button>
     <div class="vsep"></div>
     <label class="chk"><input type="checkbox" id="snapGrid" checked> grade</label>
     <input type="number" id="gridStep" value="0.05" step="0.01" min="0.001" title="Passo da grade de captura (m)">
@@ -407,10 +445,11 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
   </div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
-    <div class="empty" id="empty">Clique em <b>Sapata</b> ou <b>Estaca</b> e depois na planta,<br>abra um DXF ou cole coordenadas.</div>
+    <div class="empty" id="empty">Clique em <b>Sapata</b>, <b>Estaca</b> ou <b>Radier</b> e depois na planta,<br>abra um DXF ou cole coordenadas.</div>
     <div class="legend">
       <div><span class="swatch" style="background:rgba(21,102,209,.35);border:1px solid var(--accent)"></span>Sapata</div>
       <div><span class="swatch" style="background:var(--estaca-lt);border:1px solid var(--estaca);border-radius:50%"></span>Estaca</div>
+      <div><span class="swatch" style="background:rgba(178,106,0,.18);border:1px solid var(--warn)"></span>Radier</div>
       <div><span class="swatch" style="border:1px dashed #8a4fd0"></span>Domínio sugerido</div>
     </div>
     <div class="status" id="status"><span>X <b id="stX">–</b></span><span>Y <b id="stY">–</b></span><span>local <b id="stL">–</b></span><span id="stSnap"></span><span style="flex:1"></span><span id="stSel"></span></div>
@@ -435,6 +474,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
    Todas as coordenadas internas em metros, sistema GLOBAL do desenho.
    ===================================================================== */
 
+const LOCAL = window.__LOCAL__ || null;
 const $ = id => document.getElementById(id);
 const fmt = (v, n = 3) => (v === null || v === undefined || !isFinite(v)) ? "" : (+v.toFixed(n)).toString();
 const num = s => { if (s === null || s === undefined) return NaN; s = String(s).trim().replace(/\s/g, ""); if (s === "") return NaN; if (s.includes(",") && !s.includes(".")) s = s.replace(",", "."); else if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", "."); return parseFloat(s); };
@@ -445,6 +485,7 @@ const uid = () => "u" + (uidSeq++);
 /* ---------------- estado ---------------- */
 const S = {
   elementos: [],
+  radiers: [],       // {id, nome, pts: [[x, y]] globais, z, d, fck, E, nu, gamma, q, interface, escavar, lig, pilares: [{nome, x, y, N}]}
   padroes: {
     sapata: { L: 1.5, W: 1.5, d: 0.5, cz: -1.0, rot: 0, carga: 0 },
     estaca: { D: 0.4, comp: 12, ztopo: -1.0, carga: 0 }
@@ -453,7 +494,7 @@ const S = {
   dominio: { margem: null, profundidade: null },
   projeto: { nome: "Locação" },
   solo: { nivel_agua: null, camadas: [] },
-  modelo: { fck: 25, bloco_esp: 1, bloco_folga: 0.15, fator: 1, passos: 20, malha: "medium" }
+  modelo: { fck: 25, bloco_esp: 1, bloco_folga: 0.15, fator: 1, passos: 20, malha: "medium", refino: 0.5 }
 };
 const MODELO_PADRAO = { ...S.modelo };
 let sel = new Set();
@@ -463,9 +504,9 @@ const view = { cx: 0, cy: 0, scale: 40 }; // px por metro
 
 /* ---------------- desfazer ---------------- */
 const hist = [], redoStack = [];
-function snapshot() { return JSON.stringify({ e: S.elementos, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo }); }
+function snapshot() { return JSON.stringify({ e: S.elementos, r: S.radiers, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo }); }
 function pushHist() { hist.push(snapshot()); if (hist.length > 200) hist.shift(); redoStack.length = 0; }
-function restore(s) { const o = JSON.parse(s); S.elementos = o.e; S.origem = o.o; S.dominio = o.d; S.solo = o.s; S.modelo = o.m; sel.clear(); renderSolo(); refreshAll(); }
+function restore(s) { const o = JSON.parse(s); S.elementos = o.e; S.radiers = o.r; S.origem = o.o; S.dominio = o.d; S.solo = o.s; S.modelo = o.m; sel.clear(); renderSolo(); renderRadiers(); refreshAll(); }
 function undo() { if (!hist.length) return; redoStack.push(snapshot()); restore(hist.pop()); }
 function redo() { if (!redoStack.length) return; hist.push(snapshot()); restore(redoStack.pop()); }
 
@@ -499,6 +540,120 @@ function cantosSapata(e) {
 }
 function raioEnvolvente(e) { return e.tipo === "sapata" ? Math.hypot(e.L, e.W) / 2 : e.D / 2; }
 
+/* ---------------- radier ---------------- */
+const RADIER_PADRAO = { z: 0, d: 0.6, fck: 25, E: null, nu: 0.2, gamma: 25, q: 0, interface: false, escavar: false, lig: "rigida" };
+const COR_RADIER = "#b26a00";
+const areaPoli = P => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + (p[0] - P[0][0]) * (q[1] - P[0][1]) - (q[0] - P[0][0]) * (p[1] - P[0][1]); }, 0)) / 2;
+function larguraPoli(P) {   // menor largura entre retas paralelas a um dos lados
+  let B = Infinity;
+  P.forEach(([x1, y1], i) => { const [x2, y2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, y2 - y1); if (L < 1e-9) return; const s = P.map(([x, y]) => ((x - x1) * (y2 - y1) - (y - y1) * (x2 - x1)) / L); B = Math.min(B, Math.max(...s) - Math.min(...s)); });
+  return isFinite(B) ? B : 0;
+}
+function distBorda(x, y, P) {   // distância à borda, sem sinal
+  let d = Infinity;
+  P.forEach(([x1, y1], i) => { const [x2, y2] = P[(i + 1) % P.length], dx = x2 - x1, dy = y2 - y1, c = dx * dx + dy * dy, k = c ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / c)) : 0; d = Math.min(d, Math.hypot(x - x1 - k * dx, y - y1 - k * dy)); });
+  return d;
+}
+const noRadier = (x, y, r) => pointInPoly(x, y, r.pts) || distBorda(x, y, r.pts) < 1e-6;
+function novoRadier(pts, extra = {}) {
+  let n = 1; while (S.radiers.some(r => r.nome === "R" + n)) n++;
+  return { id: uid(), nome: "R" + n, pts, pilares: [], fonte: "clique", ...RADIER_PADRAO, ...extra };
+}
+function novoPilar(r, x, y, N) { let n = 1; while (r.pilares.some(p => p.nome === "P" + n)) n++; r.pilares.push({ nome: "P" + n, x, y, N }); }
+const cargaRadier = r => (r.q || 0) * areaPoli(r.pts) + r.pilares.reduce((a, p) => a + (p.N || 0), 0);
+const vazio = () => !S.elementos.length && !S.radiers.length;
+function bboxTudo() {
+  const b = bbox(S.elementos), ps = S.radiers.flatMap(r => r.pts); if (!ps.length) return b;
+  const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), c = b || { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  return { x0: Math.min(c.x0, ...xs), y0: Math.min(c.y0, ...ys), x1: Math.max(c.x1, ...xs), y1: Math.max(c.y1, ...ys) };
+}
+const linhaNums = l => l.trim().split(/[\t;]+|\s+/).filter(Boolean);
+const CAMPOS_RAD = [["z", "Cota da base z (m)", "Contato com o solo; 0 no terreno, negativo para baixo"], ["d", "Espessura (m)", "Espessura da placa"], ["q", "Distribuída (kPa)", "Carga em toda a área, positiva para baixo"],
+  ["fck", "fck (MPa)", "Dá o módulo Ecs pela NBR 6118, se E ficar vazio"], ["E", "E (kPa), opcional", "Módulo do concreto; vazio = calculado pelo fck"], ["gamma", "γ concreto (kN/m³)", "Peso específico do concreto"], ["nu", "Poisson ν", "Coeficiente de Poisson do concreto"]];
+function renderRadiers() {
+  $("radiers").innerHTML = S.radiers.map((r, i) => `<div class="cam" data-i="${i}" style="--c:${COR_RADIER}"><div class="top"><input data-k="nome" id="rad${i}_nome" aria-label="Nome do radier" value="${esc(r.nome)}"><button data-a="apaga" title="Apagar radier">×</button></div>
+    <div class="grid3">${CAMPOS_RAD.map(([k, l, d]) => `<label class="f" title="${d}">${l}<input inputmode="decimal" data-k="${k}" id="rad${i}_${k}" value="${r[k] ?? ""}"></label>`).join("")}</div>
+    <label class="chk"><input type="checkbox" data-k="escavar"${r.escavar ? " checked" : ""}> escavar o solo acima da base</label>
+    <label class="chk"><input type="checkbox" data-k="interface"${r.interface ? " checked" : ""}> interface entre o solo e a placa</label>
+    <div class="grid2" style="margin-top:8px"><label class="f">Vértices: x; y<textarea data-k="pts" id="rad${i}_pts" spellcheck="false">${r.pts.map(p => fmt(p[0]) + "; " + fmt(p[1])).join("\n")}</textarea></label>
+    <label class="f">Pilares: nome; x; y; N (kN)<textarea data-k="pilares" id="rad${i}_pilares" spellcheck="false" placeholder="P1; 2,0; 2,0; 900">${r.pilares.map(p => [esc(p.nome), fmt(p.x), fmt(p.y), fmt(p.N)].join("; ")).join("\n")}</textarea></label></div>
+    <p class="note">Área <b>${fmt(areaPoli(r.pts), 2)} m²</b> · carga <b>${fmt(cargaRadier(r), 0)} kN</b> · média <b>${fmt(cargaRadier(r) / areaPoli(r.pts), 1)} kPa</b>, sem o peso próprio</p></div>`).join("")
+    || '<p class="note">Nenhum radier ainda.</p>';
+}
+function mudouRadier() { renderRadiers(); refreshAll(); }
+$("radiers").addEventListener("change", ev => {
+  const box = ev.target.closest(".cam"), k = ev.target.dataset.k; if (!box || !k) return;
+  const r = S.radiers[+box.dataset.i], v = ev.target.value;
+  const recusa = m => { toast(m); ev.target.classList.add("falta"); };
+  if (k === "nome") { if (!v.trim()) return recusa("Dê um nome ao radier."); pushHist(); r.nome = v.trim(); }
+  else if (k === "escavar" || k === "interface") { pushHist(); r[k] = ev.target.checked; }
+  else if (k === "pts" || k === "pilares") {
+    // linha com erro: o texto fica na tela para corrigir, e o radier não muda
+    const linhas = v.split(/\n/).filter(l => l.trim()), novo = [];
+    for (const [i, l] of linhas.entries()) {
+      const c = k === "pts" ? linhaNums(l) : (/[\t;]/.test(l) ? l.split(/[\t;]/).map(t => t.trim()) : linhaNums(l)), n = c.slice(k === "pts" ? 0 : 1).map(num);
+      if (n.length !== (k === "pts" ? 2 : 3) || !n.every(isFinite)) return recusa(`Linha ${i + 1}: esperado ${k === "pts" ? "x; y" : "nome; x; y; N"}.`);
+      novo.push(k === "pts" ? n : { nome: c[0] || "P" + (i + 1), x: n[0], y: n[1], N: n[2] });
+    }
+    if (k === "pts" && (novo.length < 3 || areaPoli(novo) < 1e-6)) return recusa("O contorno precisa de 3 vértices ou mais.");
+    pushHist(); r[k] = novo;
+  } else {
+    let n = k === "E" && !v.trim() ? null : numSolo("E", v);
+    if (k !== "E" && k !== "fck") n = num(v);
+    const ok = (k === "E" && !v.trim()) || (isFinite(n) && n !== null && (k === "z" ? n <= 0 : k === "nu" ? n >= 0 && n < 0.5 : k === "q" || k === "gamma" ? n >= 0 : n > 0));
+    if (!ok) return recusa(k === "z" ? "A base fica em z = 0 ou abaixo (negativo)." : "Valor inválido.");
+    pushHist(); r[k] = n;
+  }
+  const id = ev.target.id, foco = document.activeElement && document.activeElement.id; mudouRadier(); if (foco && foco !== id && $(foco)) $(foco).focus();
+});
+$("radiers").addEventListener("click", ev => { if (ev.target.dataset.a !== "apaga") return; pushHist(); S.radiers.splice(+ev.target.closest(".cam").dataset.i, 1); mudouRadier(); toast("Radier apagado (Ctrl+Z desfaz)."); });
+$("rrGo").onclick = () => {
+  const [x, y, Lx, Ly, rot] = ["rrX", "rrY", "rrLx", "rrLy", "rrRot"].map(i => num($(i).value));
+  if (![x, y, Lx, Ly, rot].every(isFinite) || Lx <= 0 || Ly <= 0) return toast("Confira o centro e os lados.");
+  pushHist(); S.radiers.push(novoRadier(cantosSapata({ x, y, L: Lx, W: Ly, rot }))); mudouRadier(); fit();
+};
+let poli = null, poliMouse = null;     // contorno em desenho
+function fecharPoli() {
+  if (!poli || poli.length < 3 || areaPoli(poli) < 1e-6) return toast("Marque 3 vértices ou mais.");
+  pushHist(); S.radiers.push(novoRadier(poli)); poli = null; setMode("sel"); mudouRadier(); showTab("rad");
+}
+function cliqueRadier(x, y) {
+  if (poli && poli.length > 2 && Math.hypot(x - poli[0][0], y - poli[0][1]) < 10 / view.scale) return fecharPoli();
+  const u = poli && poli.at(-1); if (u && Math.hypot(x - u[0], y - u[1]) < 1e-6) return;
+  (poli = poli || []).push([x, y]); draw();
+}
+function cliquePilar(x, y) {
+  const r = S.radiers.find(q => noRadier(x, y, q)), N = num($("pilN").value);
+  if (!r) return toast("Clique dentro de um radier.");
+  if (!(N >= 0)) return toast("Confira a carga dos pilares novos (aba Radier).");
+  pushHist(); novoPilar(r, x, y, N); mudouRadier();
+}
+function desenharRadiers() {
+  const lbl = view.scale > 6; ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+  for (const r of S.radiers) {
+    ctx.beginPath(); r.pts.forEach((p, i) => { const q = toScr(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath();
+    ctx.fillStyle = "rgba(178,106,0,.13)"; ctx.fill(); ctx.strokeStyle = COR_RADIER; ctx.lineWidth = 1.6; ctx.stroke();
+    const [tx, ty] = toScr(...r.pts.reduce((a, p) => p[1] - p[0] > a[1] - a[0] ? p : a)); ctx.fillStyle = "#14233b"; if (lbl) ctx.fillText(r.nome, tx + 5, ty + 14);
+    for (const p of r.pilares) { const [x, y] = toScr(p.x, p.y); ctx.fillStyle = noRadier(p.x, p.y, r) ? COR_RADIER : "#b3261e"; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.fillStyle = "#14233b"; if (lbl) ctx.fillText(`${p.nome} · ${fmt(p.N, 0)} kN`, x + 7, y - 6); }
+  }
+  if (poli) {
+    ctx.beginPath(); [...poli, ...(poliMouse ? [poliMouse] : [])].forEach((p, i) => { const q = toScr(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.strokeStyle = COR_RADIER; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+    for (const p of poli) { const [x, y] = toScr(...p); ctx.fillStyle = COR_RADIER; ctx.fillRect(x - 3, y - 3, 6, 6); }
+  }
+}
+function conferirRadiers() {
+  const W = [], nomes = S.radiers.map(r => r.nome);
+  if (S.radiers.length && LOCAL && window.__MODELADOR__ !== "radier") W.push("Este app calcula só estacas e deixa o radier de fora. Para o radier, abra o APP_RADIER.bat.");
+  if (new Set(nomes).size < nomes.length) W.push("Há radiers com o mesmo nome.");
+  for (const r of S.radiers) {
+    if (!(cargaRadier(r) > 0)) W.push(`Radier ${r.nome}: sem carga; informe a distribuída ou os pilares.`);
+    const fora = r.pilares.filter(p => !noRadier(p.x, p.y, r)).map(p => p.nome); if (fora.length) W.push(`Radier ${r.nome}: pilar fora do contorno: ${fora.join(", ")}.`);
+    if (new Set(r.pilares.map(p => p.nome)).size < r.pilares.length) W.push(`Radier ${r.nome}: há pilares com o mesmo nome.`);
+    const zero = r.pilares.filter(p => !(p.N > 0)).map(p => p.nome); if (zero.length) W.push(`Radier ${r.nome}: pilar sem carga: ${zero.join(", ")}.`);
+  }
+  return W;
+}
+
 /* ---------------- origem e domínio ---------------- */
 function bbox(list) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -509,7 +664,7 @@ function bbox(list) {
   return isFinite(x0) ? { x0, y0, x1, y1 } : null;
 }
 function origemAtual() {
-  const o = S.origem, b = bbox(S.elementos);
+  const o = S.origem, b = bboxTudo();
   if (o.modo === "zero") return { x0: 0, y0: 0 };
   if (o.modo === "manual") return { x0: +o.x0 || 0, y0: +o.y0 || 0 };
   if (!b) return { x0: 0, y0: 0 };
@@ -517,16 +672,18 @@ function origemAtual() {
   return { x0: Math.floor(b.x0), y0: Math.floor(b.y0) };
 }
 function dominioSugerido() {
-  const b = bbox(S.elementos); if (!b) return null;
+  const b = bboxTudo(); if (!b) return null;
   const sap = S.elementos.filter(e => e.tipo === "sapata"), est = S.elementos.filter(e => e.tipo === "estaca");
   const Bmax = sap.length ? Math.max(...sap.map(e => Math.max(e.L, e.W))) : 0;
   const Dmax = est.length ? Math.max(...est.map(e => e.D)) : 0;
   const Cmax = est.length ? Math.max(...est.map(e => e.comp)) : 0;
-  const margemAuto = Math.max(2 * Bmax, 10 * Dmax, 5);
+  const Brad = Math.max(0, ...S.radiers.map(r => larguraPoli(r.pts)));
+  const margemAuto = Math.max(2 * Bmax, 10 * Dmax, 1.5 * Brad, 5);
   const margem = isFinite(S.dominio.margem) && S.dominio.margem > 0 ? S.dominio.margem : margemAuto;
   let prof = 0;
   if (sap.length) prof = Math.max(prof, Math.max(...sap.map(e => -e.cz + e.d / 2)) + 2 * Bmax);
   if (est.length) prof = Math.max(prof, Math.max(...est.map(e => -(e.ztopo - e.comp))) + Math.max(5, 0.5 * Cmax));
+  if (S.radiers.length) prof = Math.max(prof, Math.max(...S.radiers.map(r => -r.z)) + 2 * Brad);
   const profAuto = Math.ceil(Math.max(prof, 5));
   const profundidade = isFinite(S.dominio.profundidade) && S.dominio.profundidade > 0 ? S.dominio.profundidade : profAuto;
   return { xmin: b.x0 - margem, xmax: b.x1 + margem, ymin: b.y0 - margem, ymax: b.y1 + margem, profundidade, margem, margemAuto, profAuto };
@@ -569,7 +726,7 @@ function conferencias() {
   if (nEsp > 8) W.push(`… mais ${nEsp - 8} pares de estacas próximas.`);
   const z0 = est.filter(e => !(e.carga > 0)).length;
   if (z0) W.push(`${z0} estaca(s) sem carga: o modelador usa 500 kN em cada uma; dentro de um bloco com alguma carga, vale só a soma das informadas.`);
-  return els.length ? W.concat(conferirSolo(est)) : W;
+  return vazio() ? W : W.concat(conferirRadiers(), conferirSolo(est));
 }
 function polysOverlap(A, B) {
   for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
@@ -727,6 +884,11 @@ function contrato() {
     dominio_sugerido: d,
     sapatas, estacas,
     ...(S.solo.camadas.length ? { solo: { nivel_agua: S.solo.nivel_agua, camadas: S.solo.camadas.map(camadaLimpa) } } : {}),
+    ...(S.radiers.length ? {
+      radiers: S.radiers.map(q => ({ nome: q.nome, contorno: q.pts.map(([x, y]) => [r(x - o.x0), r(y - o.y0)]), z: q.z, d: q.d, fck_MPa: q.fck, E: q.E, nu: q.nu, gamma: q.gamma, q_kPa: q.q,
+        pilares: q.pilares.map(p => ({ nome: p.nome, x: r(p.x - o.x0), y: r(p.y - o.y0), N_kN: p.N })), interface: q.interface, escavar: q.escavar, ligacao_estacas: q.lig })),
+      modelo_radier: { fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha, refino: S.modelo.refino }
+    } : {}),
     modelo_estacas: { fck_MPa: S.modelo.fck, bloco_espessura: S.modelo.bloco_esp, bloco_folga: S.modelo.bloco_folga, fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha },
     app: { padroes: S.padroes, origem: S.origem, dominio: S.dominio }
   };
@@ -737,16 +899,18 @@ function carregarContrato(obj) {
   const els = [];
   for (const s of obj.sapatas || []) els.push(ensureFields({ id: uid(), tipo: "sapata", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, L: s.L, W: s.W, d: s.d, cz: s.cz, rot: s.rot_graus || 0, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
   for (const s of obj.estacas || []) els.push(ensureFields({ id: uid(), tipo: "estaca", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, D: s.D, comp: s.comprimento, ztopo: s.z_topo, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
+  const D = RADIER_PADRAO, rads = (obj.radiers || []).map((q, i) => ({ id: uid(), fonte: "json", nome: q.nome || "R" + (i + 1), pts: q.contorno.map(([x, y]) => [x + og.x, y + og.y]), z: q.z ?? D.z, d: q.d ?? D.d, fck: q.fck_MPa ?? D.fck, E: q.E ?? null, nu: q.nu ?? D.nu, gamma: q.gamma ?? D.gamma, q: q.q_kPa ?? D.q,
+    interface: !!q.interface, escavar: !!q.escavar, lig: q.ligacao_estacas || D.lig, pilares: (q.pilares || []).map((p, j) => ({ nome: p.nome || "P" + (j + 1), x: p.x + og.x, y: p.y + og.y, N: p.N_kN ?? 0 })) }));
   pushHist();
-  S.elementos = els;
+  S.elementos = els; S.radiers = rads;
   if (obj.app) { if (obj.app.padroes) S.padroes = obj.app.padroes; if (obj.app.origem) S.origem = obj.app.origem; if (obj.app.dominio) S.dominio = obj.app.dominio; }
   if (obj.projeto && obj.projeto.nome) S.projeto.nome = obj.projeto.nome;
   // arquivo sem solo: limpa, para não misturar o solo de outra obra
   S.solo = obj.solo ? { nivel_agua: obj.solo.nivel_agua ?? null, camadas: (obj.solo.camadas || []).map(c => ({ ...c })) } : { nivel_agua: null, camadas: [] };
-  const mo = obj.modelo_estacas || {}, P = MODELO_PADRAO;
-  S.modelo = { fck: mo.fck_MPa ?? P.fck, bloco_esp: mo.bloco_espessura ?? P.bloco_esp, bloco_folga: mo.bloco_folga ?? P.bloco_folga, fator: mo.fator_carga ?? P.fator, passos: mo.passos ?? P.passos, malha: mo.malha ?? P.malha };
-  sel.clear(); loadDefaultsUI(); renderSolo(); refreshAll(); fit();
-  return els.length;
+  const mr = obj.modelo_radier || {}, mo = { ...mr, ...(obj.modelo_estacas || {}) }, P = MODELO_PADRAO;
+  S.modelo = { fck: mo.fck_MPa ?? P.fck, bloco_esp: mo.bloco_espessura ?? P.bloco_esp, bloco_folga: mo.bloco_folga ?? P.bloco_folga, fator: mo.fator_carga ?? P.fator, passos: mo.passos ?? P.passos, malha: mo.malha ?? P.malha, refino: mr.refino ?? P.refino };
+  sel.clear(); loadDefaultsUI(); renderSolo(); renderRadiers(); refreshAll(); fit();
+  return els.length + rads.length;
 }
 
 /* =====================================================================
@@ -915,11 +1079,13 @@ function flattenDXF(raw, unit) {
 }
 
 const ACI = { 1: "#d62728", 2: "#c9a400", 3: "#2ca02c", 4: "#17a3b8", 5: "#1f4fd6", 6: "#b02ab0", 7: "#3b4252", 8: "#808080", 9: "#a0a0a0" };
-const ROLE_NAMES = { fundo: "só desenho", estacas: "Estacas (círculos)", sapatas: "Sapatas (retângulos)", pontos: "Pontos (blocos)", rotulos: "Rótulos (textos)", oculto: "ocultar" };
+const ROLE_NAMES = { fundo: "só desenho", estacas: "Estacas (círculos)", sapatas: "Sapatas (retângulos)", radiers: "Radiers (contornos)", pilares: "Pilares do radier", pontos: "Pontos (blocos)", rotulos: "Rótulos (textos)", oculto: "ocultar" };
 function guessRole(name) {
   const n = name.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/ESTAC|PILE|STAKE/.test(n)) return "estacas";
   if (/SAPAT|FOOT/.test(n)) return "sapatas";
+  if (/RADIER|RAFT/.test(n)) return "radiers";
+  if (/PILAR|COLUMN/.test(n)) return "pilares";
   if (/TEXT|TXT|NOME|ROTUL|LABEL|IDENT/.test(n)) return "rotulos";
   if (/COTA|DIM|HACH|HATCH|DEFPOINT/.test(n)) return "oculto";
   return "fundo";
@@ -1018,6 +1184,20 @@ function detectar() {
       novos.push(novoElemento(ptTipo, f.x, f.y, { fonte: "dxf", nome: "?" }));
     }
   }
+  // radiers: contornos fechados (o maior vale; contorno dentro de outro é descartado) e, neles, os pilares
+  const abre = P => { const a = P[0], b = P.at(-1); return P.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6 * (1 + Math.abs(a[0])) ? P.slice(0, -1) : P.slice(); };
+  const fechada = f => f.k === "poly" && (f.closed || abre(f.pts).length < f.pts.length);
+  const rads = [];
+  for (const f of dxf.flat.filter(f => roles[f.layer] === "radiers" && fechada(f)).sort((a, b) => areaPoli(b.pts) - areaPoli(a.pts)))
+    if (areaPoli(f.pts) > 1e-3 && !rads.some(r => f.pts.every(([x, y]) => noRadier(x, y, r)))) rads.push({ pts: abre(f.pts), pilares: [] });
+  const centros = [];
+  for (const f of dxf.flat) if (roles[f.layer] === "pilares") {
+    let c = null;
+    if (f.k === "circle") c = [f.x, f.y];
+    else if (fechada(f)) { const xs = f.pts.map(p => p[0]), ys = f.pts.map(p => p[1]); c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
+    else if (f.k === "pt" || (f.k === "ins" && !dxf.flat.some(g => g.ins === f.ins && (g.k === "circle" || fechada(g))))) c = [f.x, f.y];
+    if (c && !centros.some(d => Math.hypot(c[0] - d[0], c[1] - d[1]) < 0.05)) centros.push(c);
+  }
   // nomes pelos rótulos
   const txts = dxf.flat.filter(f => f.k === "text" && roles[f.layer] === "rotulos");
   const usados = new Set();
@@ -1034,13 +1214,17 @@ function detectar() {
   // ordena por posição (de cima para baixo, esquerda para direita) para numerar
   novos.sort((a, b) => (Math.round(b.y * 2) - Math.round(a.y * 2)) || (a.x - b.x));
   pushHist();
-  if ($("dxfReplace").value === "1") S.elementos = S.elementos.filter(e => e.fonte !== "dxf");
+  if ($("dxfReplace").value === "1") { S.elementos = S.elementos.filter(e => e.fonte !== "dxf"); S.radiers = S.radiers.filter(r => r.fonte !== "dxf"); }
   for (const e of novos) { if (e.nome === "?") e.nome = nextName(e.tipo); S.elementos.push(e); }
+  const Np = num($("pilN").value) || 0; let np = 0;
+  for (const q of rads) { const r = novoRadier(q.pts, { fonte: "dxf" }); S.radiers.push(r); for (const c of centros) if (noRadier(c[0], c[1], r)) { novoPilar(r, c[0], c[1], Np); np++; } }
   sel = new Set(novos.map(e => e.id));
-  refreshAll();
+  renderRadiers(); refreshAll();
   const ns = novos.filter(e => e.tipo === "sapata").length, ne = novos.length - ns;
-  $("dxfResult").innerHTML = `<b>${ns}</b> sapatas e <b>${ne}</b> estacas detectadas` + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : " Confira os papéis das camadas e a unidade.");
-  toast(`${novos.length} elementos detectados no DXF`);
+  $("dxfResult").innerHTML = `<b>${ns}</b> sapatas e <b>${ne}</b> estacas detectadas` + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : rads.length ? "" : " Confira os papéis das camadas e a unidade.")
+    + (rads.length ? `<br><b>${rads.length}</b> radier(s) com <b>${np}</b> pilar(es) de ${fmt(Np)} kN cada: confira as cargas na aba Radier.` : "")
+    + (centros.length > np ? `<br>${centros.length - np} pilar(es) fora de radier foram ignorados.` : "");
+  toast(`${novos.length + rads.length} elementos detectados no DXF`);
 }
 
 /* caminhos (Path2D) e pontos de captura do DXF */
@@ -1148,6 +1332,7 @@ function render() {
     ctx.fillStyle = "#b3261e"; ctx.fillText("x", ox + 37, oy + 4); ctx.fillText("y", ox - 3, oy - 38); ctx.fillText("0 local", ox + 4, oy + 14); } }
 
   // elementos
+  desenharRadiers();
   const showLbl = view.scale > 6;
   for (const e of S.elementos) drawEl(e, sel.has(e.id), hover === e.id, showLbl);
   if (ghost) { ctx.globalAlpha = 0.5; drawEl(ghost, false, false, false); ctx.globalAlpha = 1; }
@@ -1155,7 +1340,7 @@ function render() {
   if (snapInfo) { const [sx, sy] = toScr(snapInfo[0], snapInfo[1]); ctx.strokeStyle = "#e07b00"; ctx.lineWidth = 1.6; ctx.strokeRect(sx - 6, sy - 6, 12, 12); }
   // seleção por janela
   if (boxSel) { ctx.fillStyle = "rgba(21,102,209,0.08)"; ctx.strokeStyle = "rgb(21,102,209)"; ctx.lineWidth = 1; const x = Math.min(boxSel.x0, boxSel.x1), y = Math.min(boxSel.y0, boxSel.y1); ctx.fillRect(x, y, Math.abs(boxSel.x1 - boxSel.x0), Math.abs(boxSel.y1 - boxSel.y0)); ctx.strokeRect(x + .5, y + .5, Math.abs(boxSel.x1 - boxSel.x0), Math.abs(boxSel.y1 - boxSel.y0)); }
-  $("empty").style.display = (S.elementos.length || dxf) ? "none" : "grid";
+  $("empty").style.display = (!vazio() || poli || dxf) ? "none" : "grid";
 }
 function drawEl(e, isSel, isHov, lbl) {
   const blue = "rgb(21,102,209)", green = "#0e7a5a";
@@ -1207,6 +1392,7 @@ cv.addEventListener("mousedown", ev => {
     const [x, y] = snapped(wx, wy);
     pushHist(); const e = novoElemento(mode, x, y); S.elementos.push(e); sel = new Set([e.id]); refreshAll(); return;
   }
+  if (mode === "radier" || mode === "pilar") { const [x, y] = snapped(wx, wy); mode === "radier" ? cliqueRadier(x, y) : cliquePilar(x, y); return; }
   const h = hitTest(wx, wy);
   if (h) {
     if (ev.shiftKey || ev.ctrlKey) { sel.has(h.id) ? sel.delete(h.id) : sel.add(h.id); refreshAll(); return; }
@@ -1226,6 +1412,7 @@ window.addEventListener("mousemove", ev => {
   if (!drag) {
     if (ev.target !== cv) return;
     if (mode === "sapata" || mode === "estaca") { const [x, y, k] = snapped(wx, wy); ghost = novoElemento(mode, x, y, { nome: "·" }); $("stSnap").textContent = k ? "captura: " + k : ""; }
+    else if (mode === "radier" || mode === "pilar") { const [x, y, k] = snapped(wx, wy); poliMouse = [x, y]; $("stSnap").textContent = k ? "captura: " + k : mode === "pilar" ? "clique dentro do radier" : poli ? "Enter ou o primeiro ponto fecha; Backspace volta um" : "clique o primeiro vértice"; }
     else { ghost = null; snapInfo = null; const h = hitTest(wx, wy); const hid = h ? h.id : null; if (hid !== hover) { hover = hid; } cv.style.cursor = h ? "move" : (spaceDown ? "grab" : "default"); $("stSnap").textContent = h ? h.nome : ""; }
     draw(); return;
   }
@@ -1267,7 +1454,7 @@ cv.addEventListener("dblclick", ev => {
   const [sx, sy] = mousePos(ev), [wx, wy] = toW(sx, sy), h = hitTest(wx, wy);
   if (h) { const row = document.querySelector(`tr[data-id="${h.id}"] td.nm input`); if (row) { row.focus(); row.select(); row.scrollIntoView({ block: "nearest" }); } }
 });
-function setMode(m) { mode = m; document.querySelectorAll(".tool[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === m)); ghost = null; cv.style.cursor = m === "sel" ? "default" : "crosshair"; draw(); }
+function setMode(m) { mode = m; if (m !== "radier") poli = null; poliMouse = null; if (m === "pilar" && !S.radiers.length) toast("Crie o radier antes dos pilares."); document.querySelectorAll(".tool[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === m)); ghost = null; cv.style.cursor = m === "sel" ? "default" : "crosshair"; draw(); }
 document.querySelectorAll(".tool[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function inField(ev) { const t = ev.target; return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"); }
 window.addEventListener("keydown", ev => {
@@ -1279,9 +1466,13 @@ window.addEventListener("keydown", ev => {
   if ((ev.ctrlKey || ev.metaKey) && k === "a") { ev.preventDefault(); sel = new Set(S.elementos.map(e => e.id)); refreshAll(); return; }
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (k === " ") { spaceDown = true; cv.style.cursor = "grab"; ev.preventDefault(); return; }
+  if (poli && k === "enter") { ev.preventDefault(); return fecharPoli(); }
+  if (poli && k === "backspace") { ev.preventDefault(); poli.pop(); if (!poli.length) poli = null; draw(); return; }
   if (k === "v" || k === "escape") { setMode("sel"); if (k === "escape") { sel.clear(); refreshAll(); } return; }
   if (k === "s") return setMode("sapata");
   if (k === "e") return setMode("estaca");
+  if (k === "r") return setMode("radier");
+  if (k === "p") return setMode("pilar");
   if (k === "f") return fit();
   if (k === "delete" || k === "backspace") { delSel(); ev.preventDefault(); return; }
   const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] };
@@ -1290,7 +1481,7 @@ window.addEventListener("keydown", ev => {
 window.addEventListener("keyup", ev => { if (ev.key === " ") { spaceDown = false; cv.style.cursor = ""; } });
 function delSel() { if (!sel.size) return; pushHist(); S.elementos = S.elementos.filter(e => !sel.has(e.id)); sel.clear(); refreshAll(); }
 function fit() {
-  let b = bbox(S.elementos);
+  let b = bboxTudo();
   if (dxf && dxf.ext && $("dxfShow").value !== "0") { const e = dxf.ext; b = b ? { x0: Math.min(b.x0, e.x0), y0: Math.min(b.y0, e.y0), x1: Math.max(b.x1, e.x1), y1: Math.max(b.y1, e.y1) } : { ...e }; }
   const dom = dominioSugerido(); if (dom && b) b = { x0: Math.min(b.x0, dom.xmin), y0: Math.min(b.y0, dom.ymin), x1: Math.max(b.x1, dom.xmax), y1: Math.max(b.y1, dom.ymax) };
   if (!b) { view.cx = 0; view.cy = 0; view.scale = 40; draw(); return; }
@@ -1326,7 +1517,7 @@ function renderTable() {
   $("tbody").innerHTML = rows.join("") + (list.length > MAX ? `<tr><td colspan="13" class="note" style="padding:8px">Mostrando ${MAX} de ${list.length}; use o filtro.</td></tr>` : "");
   const ns = S.elementos.filter(e => e.tipo === "sapata").length, ne = S.elementos.length - ns;
   $("tCount").textContent = `${S.elementos.length} elementos` + (sel.size ? ` · ${sel.size} selecionados` : "");
-  $("pillCount").textContent = `${ns} sapata${ns === 1 ? "" : "s"} · ${ne} estaca${ne === 1 ? "" : "s"}`;
+  $("pillCount").textContent = `${ns} sapata${ns === 1 ? "" : "s"} · ${ne} estaca${ne === 1 ? "" : "s"} · ${S.radiers.length} radier${S.radiers.length === 1 ? "" : "s"}`;
 }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
 $("tbody").addEventListener("change", ev => {
@@ -1525,7 +1716,7 @@ function renderExport() {
   const d = dominioSugerido();
   $("domKv").innerHTML = d ? `<span>x local</span><span>${fmt(d.xmin - o.x0, 2)} a ${fmt(d.xmax - o.x0, 2)}</span><span>y local</span><span>${fmt(d.ymin - o.y0, 2)} a ${fmt(d.ymax - o.y0, 2)}</span><span>dimensões</span><span>${fmt(d.xmax - d.xmin, 2)} × ${fmt(d.ymax - d.ymin, 2)} × ${fmt(d.profundidade, 2)} m</span><span>folga</span><span>${fmt(d.margem, 2)} m${S.dominio.margem ? "" : " (auto)"}</span>` : `<span>—</span><span>sem elementos</span>`;
   const W_ = conferencias();
-  $("warns").innerHTML = W_.length ? W_.map(w => `<li>${esc(w)}</li>`).join("") : `<li class="ok">${S.elementos.length ? "Nenhum problema encontrado." : "Sem elementos ainda."}</li>`;
+  $("warns").innerHTML = W_.length ? W_.map(w => `<li>${esc(w)}</li>`).join("") : `<li class="ok">${!vazio() ? "Nenhum problema encontrado." : "Sem elementos ainda."}</li>`;
   if ($("jsonPrev").closest("details").open) { const j = JSON.stringify(contrato(), null, 2); $("jsonPrev").textContent = j.length > 60000 ? j.slice(0, 60000) + "\n…" : j; }
 }
 $("jsonPrev").closest("details").addEventListener("toggle", renderExport);
@@ -1563,7 +1754,7 @@ $("soloNA").addEventListener("change", () => { pushHist(); const v = num($("solo
 for (const k in MODELO_PADRAO) $("mod_" + k).addEventListener("change", () => {
   pushHist(); const el = $("mod_" + k);
   if (k === "malha") S.modelo.malha = el.value;
-  else { let v = num(el.value); const ok = isFinite(v) && (k === "bloco_folga" ? v >= 0 : k === "fck" ? v >= 10 && v <= 50 : v > 0); if (k === "passos" && ok) v = Math.max(1, Math.round(v)); if (ok) S.modelo[k] = v; else toast(k === "fck" ? "fck entre 10 e 50 MPa." : "Valor inválido."); el.value = S.modelo[k]; }
+  else { let v = num(el.value); const ok = isFinite(v) && (k === "bloco_folga" ? v >= 0 : k === "fck" ? v >= 10 && v <= 50 : k === "refino" ? v > 0 && v <= 1 : v > 0); if (k === "passos" && ok) v = Math.max(1, Math.round(v)); if (ok) S.modelo[k] = v; else toast(k === "fck" ? "fck entre 10 e 50 MPa." : "Valor inválido."); el.value = S.modelo[k]; }
   mudouSolo();
 });
 
@@ -1579,7 +1770,7 @@ function baixar(nome, conteudo, tipo) {
   } catch (err) { toast("Download bloqueado aqui; use Copiar JSON."); }
 }
 function nomeBase() { return (S.projeto.nome || "locacao").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-. ]+/g, "").trim().replace(/\s+/g, "_") || "locacao"; }
-$("expJson").onclick = () => { if (!S.elementos.length) return toast("Nada para exportar."); baixar(nomeBase() + "_plaxis3d.json", JSON.stringify(contrato(), null, 2), "application/json"); };
+$("expJson").onclick = () => { if (vazio()) return toast("Nada para exportar."); baixar(nomeBase() + "_plaxis3d.json", JSON.stringify(contrato(), null, 2), "application/json"); };
 $("expCopy").onclick = () => copyText(JSON.stringify(contrato(), null, 2), "JSON copiado");
 $("expCsv").onclick = () => {
   if (!S.elementos.length) return toast("Nada para exportar.");
@@ -1592,7 +1783,7 @@ $("expCsv").onclick = () => {
 $("impJson").onclick = () => $("fileJson").click();
 $("fileJson").onchange = ev => { lerJson(ev.target.files[0]); ev.target.value = ""; };
 function lerJson(f) { if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const n = carregarContrato(JSON.parse(rd.result)); toast(n + " elementos carregados"); } catch (err) { toast(err.message); } }; rd.readAsText(f); }
-$("clearAll").onclick = () => { if (!S.elementos.length && !dxf) return; pushHist(); S.elementos = []; sel.clear(); dxf = null; $("dxfInfo").style.display = "none"; $("dxfLayersSec").style.display = "none"; refreshAll(); toast("Elementos e desenho limpos; o solo foi mantido (Ctrl+Z desfaz os elementos)."); };
+$("clearAll").onclick = () => { if (vazio() && !dxf) return; pushHist(); S.elementos = []; S.radiers = []; poli = null; renderRadiers(); sel.clear(); dxf = null; $("dxfInfo").style.display = "none"; $("dxfLayersSec").style.display = "none"; refreshAll(); toast("Elementos e desenho limpos; o solo foi mantido (Ctrl+Z desfaz os elementos)."); };
 function copyText(t, msg) {
   const ok = () => toast(msg);
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => fallback());
@@ -1615,19 +1806,18 @@ $("gridStep").onchange = () => draw();
   window.addEventListener("mouseup", () => { y0 = null; }); })();
 // salvar no navegador (conveniência; o arquivo JSON é a fonte segura)
 let saveT = 0;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("locacao-plaxis3d-v1", JSON.stringify({ e: S.elementos, p: S.padroes, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo, n: S.projeto.nome })); } catch (e) { } }, 400); }
-function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields); if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; if (o.s) S.solo = o.s; if (o.n) S.projeto.nome = o.n; if (o.m) Object.assign(S.modelo, o.m); for (const e of S.elementos) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("locacao-plaxis3d-v1", JSON.stringify({ e: S.elementos, r: S.radiers, p: S.padroes, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo, n: S.projeto.nome })); } catch (e) { } }, 400); }
+function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields); if (Array.isArray(o.r)) S.radiers = o.r; if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; if (o.s) S.solo = o.s; if (o.n) S.projeto.nome = o.n; if (o.m) Object.assign(S.modelo, o.m); for (const e of [...S.elementos, ...S.radiers]) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
 
 window.addEventListener("resize", resize);
 /* =====================================================================
    PLAXIS 3D pelo servidor local (APP_ESTACAS.bat). Sem ele, só o aviso aparece.
    ===================================================================== */
-const LOCAL = window.__LOCAL__ || null;
 $("projNome").addEventListener("change", () => { S.projeto.nome = $("projNome").value.trim() || "Locação"; $("projNome").value = S.projeto.nome; renderExport(); save(); });
 async function pedir(rota, corpo) {
   let r;
   try { r = await fetch(rota, { method: corpo ? "POST" : "GET", headers: { "X-Chave": LOCAL, ...(corpo ? { "Content-Type": "application/json" } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined }); }
-  catch (e) { throw new Error("O app local não responde. A janela do APP_ESTACAS.bat ainda está aberta?"); }
+  catch (e) { throw new Error("O app local não responde. A janela preta do app ainda está aberta?"); }
   const d = await r.json().catch(() => ({ erro: "resposta inválida do app local" }));
   if (d.erro && !("rodando" in d) && !("ok" in d)) throw new Error(d.erro);
   return d;
@@ -1664,7 +1854,64 @@ function grafico(fig, series, escolhida, ex, ey, casasY) {
   svg.onpointerleave = () => { dica.hidden = true; bola.setAttribute("visibility", "hidden"); };
 }
 let resAtual = null;
+/* radier: curva, mapa por nó da placa e resumo */
+const CORES_SEQ = ["#e8f0fb", "#a9c8f0", "#5c97dd", "#1566d1", "#0b3b7d"], CORES_DIV = ["#0e4896", "#7fabe0", "#e6e6e6", "#e39a86", "#a63219"];
+function corRampa(cs, f) { const x = Math.max(0, Math.min(1, f)) * (cs.length - 1), i = Math.min(cs.length - 2, Math.floor(x)), h = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16); return "rgb(" + [0, 1, 2].map(k => Math.round(h(cs[i], k) + (h(cs[i + 1], k) - h(cs[i], k)) * (x - i))).join() + ")"; }
+const MAPAS = { recalque_mm: ["Recalque", "mm", 1], M11: ["Momento M11", "kNm/m", 1], M22: ["Momento M22", "kNm/m", 1], M12: ["Momento M12", "kNm/m", 1], Q13: ["Cortante Q13", "kN/m", 1], Q23: ["Cortante Q23", "kN/m", 1], pressao_kPa: ["Pressão efetiva de contato", "kPa", 1] };
+function mapaRadier(fig, rad, nos, campo) {
+  if (!nos.length) return;
+  const svg = fig.querySelector("svg"), dica = fig.querySelector(".dica"), P = rad.contorno, xs = P.map(p => p[0]), ys = P.map(p => p[1]), [rot_, un, casas] = MAPAS[campo];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = Math.max(280, svg.clientWidth || 420), m = 24;
+  const k = Math.min((w - 2 * m) / (x1 - x0), 330 / (y1 - y0)), h = (y1 - y0) * k + 2 * m, ox = (w - (x1 - x0) * k) / 2, X = x => ox + (x - x0) * k, Y = y => h - m - (y - y0) * k;
+  const vs = nos.map(n => n[campo]), a = Math.min(...vs), b = Math.max(...vs), div = a < 0 && b > 0, M = Math.max(-a, b), lo = div ? -M : a, hi = div ? M : b, cs = div ? CORES_DIV : b <= 0 ? [...CORES_SEQ].reverse() : CORES_SEQ;
+  const perto = (x, y) => { let q = null, d = Infinity; for (const n of nos) { const e = (n.x - x) ** 2 + (n.y - y) ** 2; if (e < d) { d = e; q = n; } } return q; };
+  const c = 6; let cel = "";     // cada quadrado leva a cor do nó mais próximo; não há interpolação
+  for (let sx = X(x0); sx < X(x1); sx += c) for (let sy = Y(y1); sy < Y(y0); sy += c) cel += `<rect x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" width="${c + .4}" height="${c + .4}" fill="${corRampa(cs, hi > lo ? (perto(x0 + (sx + c / 2 - X(x0)) / k, y0 + (Y(y0) - sy - c / 2) / k)[campo] - lo) / (hi - lo) : .5)}"/>`;
+  const d = P.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("") + "Z";
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("height", h);
+  svg.innerHTML = `<clipPath id="recRad"><path d="${d}"/></clipPath><g clip-path="url(#recRad)">${cel}</g><path d="${d}" fill="none" stroke="#14233b" stroke-width="1.3"/>`
+    + rad.pilares.map(p => `<rect x="${X(p.x) - 4}" y="${Y(p.y) - 4}" width="8" height="8" fill="#14233b" stroke="#fff" stroke-width="1.5"/><text x="${X(p.x)}" y="${Y(p.y) - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#14233b" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(p.nome)}</text>`).join("")
+    + `<g font-size="11" fill="#5a6f8c"><text x="${X(x0)}" y="${h - 6}">x ${n1(x0, 1)}</text><text x="${X(x1)}" y="${h - 6}" text-anchor="end">${n1(x1, 1)} m</text></g><circle r="5" fill="none" stroke="#14233b" stroke-width="2" visibility="hidden"/>`;
+  fig.querySelector(".rampa").innerHTML = `<span>${n1(lo, casas)}</span><i style="background:linear-gradient(90deg,${cs.join()})"></i><span>${n1(hi, casas)} ${un}</span>`;
+  const bola = svg.querySelector("circle");
+  svg.onpointermove = ev => { const r = svg.getBoundingClientRect(), e = w / r.width, x = x0 + ((ev.clientX - r.left) * e - X(x0)) / k, y = y0 + (Y(y0) - (ev.clientY - r.top) * e) / k;
+    if (!pointInPoly(x, y, P)) return svg.onpointerleave();
+    const n = perto(x, y); bola.setAttribute("cx", X(n.x)); bola.setAttribute("cy", Y(n.y)); bola.setAttribute("visibility", "visible");
+    dica.textContent = `${rot_}: ${n1(n[campo], casas)} ${un} em x ${n1(n.x, 2)}, y ${n1(n.y, 2)}`; dica.hidden = false;
+    const f = fig.getBoundingClientRect(); dica.style.left = Math.max(4, Math.min(X(n.x) / e + r.left - f.left + 10, fig.clientWidth - dica.offsetWidth - 6)) + "px"; dica.style.top = Math.max(2, Y(n.y) / e + r.top - f.top - 34) + "px"; };
+  svg.onpointerleave = () => { dica.hidden = true; bola.setAttribute("visibility", "hidden"); };
+}
+function mostrarRadier(r) {
+  const nomes = [...new Set((r.curva || []).map(p => p.ponto))], st = { curva: nomes[0], rad: (r.radiers || [])[0]?.nome, campo: "recalque_mm" };
+  const curva = nomes.map(nome => ({ nome, p: [[0, 0], ...r.curva.filter(p => p.ponto === nome).map(p => [p.carga_kN, p.recalque_mm])].filter(p => p.every(temNum)) }));
+  const linhas = (r.resumo || []).filter(l => temNum(l.recalque_max_mm)), rads = (r.radiers || []).filter(q => ((r.placas || {})[q.nome] || []).length);
+  const nos = c => [...((c === "pressao_kPa" ? r.contato : r.placas) || {})[st.rad] || []].filter(n => temNum(n[c]));
+  const parou = !r.ok && temNum(r.SumMstage_final) && r.SumMstage_final < 0.999;
+  const op = (id, vs) => `<select id="${id}">${vs.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
+  const pil = linhas.flatMap(l => (l.pilares || []).map(p => ({ ...p, radier: l.radier })));
+  if (rads.length) st.rad = rads[0].nome;
+  abrirRes(cabRes(r.id, `<span class="note" style="margin:0">${esc(r.data || "")}</span><button class="btn" id="resPasta">Abrir pasta</button>`)
+    + (r.erro ? `<div class="erro">${parou ? `<b>O cálculo não chegou ao fim</b>: parou com ${n1(r.SumMstage_final * 100)} % da carga aplicada. Pode ser ruptura do solo ou problema numérico; confira no PLAXIS. Os resultados vão até esse ponto.<br>` : "<b>Não deu certo.</b> "}${esc(r.erro)}</div>` : r.calculado ? "" : `<p class="note">Modelo montado e salvo, sem calcular: ${esc(r.projeto || "")}</p>`)
+    + ((r.avisos || []).length ? `<details${r.erro ? "" : " open"}><summary style="cursor:pointer;font-weight:600">Avisos (${r.avisos.length})</summary><ul class="warns">${r.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details>` : "")
+    + `<div class="graf">${rads.length ? `<figure id="gMapa"><figcaption>${op("selCampo", Object.entries(MAPAS).filter(([c]) => rads.some(q => (((c === "pressao_kPa" ? r.contato : r.placas) || {})[q.nome] || []).some(n => temNum(n[c])))).map(([c, v]) => [c, v[0]]))}${rads.length > 1 ? op("selRad", rads.map(q => [q.nome, q.nome])) : `<span>${esc(st.rad)}</span>`}</figcaption><svg role="img" aria-label="Mapa em planta do radier"></svg><div class="rampa"></div><div class="dica" hidden></div></figure>` : ""}${curva.length ? `<figure id="gCurva"><figcaption>Carga × recalque ${op("selCurva", nomes.map(n => [n, n]))}</figcaption><svg role="img" aria-label="Curva carga por recalque"></svg><div class="dica" hidden></div></figure>` : ""}</div>`
+    + (linhas.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga (kN)</th><th>Recalque máx. (mm)</th><th>médio (mm)</th><th>mín. (mm)</th><th>Diferencial (mm)</th><th>Distorção entre pilares</th><th>k<sub>v</sub> médio (kN/m³)</th><th>M11 mín. a máx. (kNm/m)</th><th>M22 mín. a máx. (kNm/m)</th></tr></thead><tbody>${linhas.map(l => `<tr data-r="${esc(l.radier)}"><td>${esc(l.radier)}</td><td>${n1(l.carga_kN)}</td><td>${n1(l.recalque_max_mm, 1)}</td><td>${n1(l.recalque_medio_mm, 1)}</td><td>${n1(l.recalque_min_mm, 1)}</td><td>${n1(l.diferencial_mm, 1)}</td><td>${l.distorcao > 1e-9 ? `1/${n1(1 / l.distorcao)} (${esc(l.distorcao_entre)})` : "–"}</td><td>${n1(l.kv_kN_m3)}</td><td>${n1(l.M11_min)} a ${n1(l.M11_max)}</td><td>${n1(l.M22_min)} a ${n1(l.M22_max)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">Recalque da fase Carga, sem o do peso próprio. Distorção = maior recalque diferencial entre dois pilares ÷ distância entre eles. k<sub>v</sub> = pressão média ÷ recalque médio. M11 e M22 seguem os eixos locais e o sinal do PLAXIS; sob pilar pontual, o pico de momento depende da malha.</p>` : "")
+    + (pil.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Pilar</th><th>Radier</th><th>N informado (kN)</th><th>Recalque (mm)</th></tr></thead><tbody>${pil.map(p => `<tr data-r="${esc(p.radier)}" data-p="${esc(p.radier + ": " + p.nome)}"><td>${esc(p.nome)}</td><td>${esc(p.radier)}</td><td>${n1(p.N_kN)}</td><td>${n1(p.recalque_mm, 1)}</td></tr>`).join("")}</tbody></table></div>` : "")
+    + ((r.arquivos || []).length ? `<p class="note">Arquivos: ${r.arquivos.map(a => `<a href="/resultados/${encodeURIComponent(r.id)}/${encodeURIComponent(a)}" download>${esc(a)}</a>`).join(" · ")}</p>` : ""));
+  const pinta = () => {
+    if (curva.length) { $("selCurva").value = st.curva; grafico($("gCurva"), curva, st.curva, "Carga aplicada no radier (kN)", { t: "Recalque (mm)", u: "mm", desce: true }, 1); }
+    if (rads.length) { if (!nos(st.campo).length) st.campo = "recalque_mm"; $("selCampo").value = st.campo; if ($("selRad")) $("selRad").value = st.rad; mapaRadier($("gMapa"), rads.find(q => q.nome === st.rad), nos(st.campo), st.campo); }
+    document.querySelectorAll("#res tbody tr").forEach(tr => tr.classList.toggle("on", tr.dataset.p ? tr.dataset.p === st.curva : tr.dataset.r === st.rad));
+  };
+  resAtual = pinta; pinta();
+  if (curva.length) $("selCurva").onchange = e => { st.curva = e.target.value; pinta(); };
+  if (rads.length) $("selCampo").onchange = e => { st.campo = e.target.value; pinta(); };
+  if ($("selRad")) $("selRad").onchange = e => { st.rad = e.target.value; pinta(); };
+  document.querySelectorAll("#res tbody tr").forEach(tr => tr.onclick = () => { if (rads.some(q => q.nome === tr.dataset.r)) st.rad = tr.dataset.r; const c = tr.dataset.p || tr.dataset.r + ": centro"; if (nomes.includes(c)) st.curva = c; pinta(); });
+  $("resPasta").onclick = () => pedir("/api/abrir_pasta", { id: r.id }).then(d => toast(d.pasta), e => toast(e.message));
+}
 function mostrarResultado(r) {
+  if (r.tipo === "radier") return mostrarRadier(r);
   const curva = [...Map.groupBy ? Map.groupBy(r.curva || [], p => p.ponto) : (r.curva || []).reduce((m, p) => m.set(p.ponto, [...(m.get(p.ponto) || []), p]), new Map())].map(([nome, ps]) => ({ nome, p: [[0, 0], ...ps.map(p => [p.carga_kN, p.recalque_mm])].filter(p => p.every(temNum)) }));
   const normal = Object.entries(r.N || {}).map(([nome, ps]) => ({ nome, p: ps.map(p => [p.N, p.z]).filter(p => p.every(temNum)) })).filter(s => s.p.length);
   const linhas = r.resumo || [], st = { curva: curva[0] && curva[0].nome, normal: normal[0] && normal[0].nome };
@@ -1694,7 +1941,7 @@ let acompanhando = false;
 async function acompanhar() {
   if (acompanhando) return; acompanhando = true; resAtual = null;
   $("plxRodar").disabled = true; let n = 0, falhas = 0;
-  abrirRes(cabRes("Calculando no PLAXIS 3D") + '<p id="resEtapa" role="status" style="font-size:14px;margin-bottom:8px"></p><p class="note">Pode levar de minutos a horas, conforme a malha e o número de estacas. Você pode voltar à planta; para interromper, use o próprio PLAXIS.</p><pre id="resLog" style="margin-top:10px"></pre>');
+  abrirRes(cabRes("Calculando no PLAXIS 3D") + '<p id="resEtapa" role="status" style="font-size:14px;margin-bottom:8px"></p><p class="note">Pode levar de minutos a horas, conforme a malha e o tamanho do modelo. Você pode voltar à planta; para interromper, use o próprio PLAXIS.</p><pre id="resLog" style="margin-top:10px"></pre>');
   try {
     for (;;) {
       let e;
@@ -1726,7 +1973,7 @@ if (LOCAL) {
   $("plxCasos").onchange = e => { const id = e.target.value; if (id && !acompanhando) pedir("/api/caso?id=" + encodeURIComponent(id)).then(mostrarResultado, falha); };
 }
 
-load(); loadDefaultsUI(); renderSolo(); renderTable(); renderExport();
+load(); loadDefaultsUI(); renderSolo(); renderRadiers(); renderTable(); renderExport();
 resize(); fit();
 window.__app = { S, contrato, importarColado, abrirArquivo, detectar, get dxf() { return dxf; }, parseDXF, carregarContrato, setMode, view, toW, toScr };
 </script>

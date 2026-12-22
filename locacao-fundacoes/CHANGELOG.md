@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2026-12-22)
+- Aba Radier: contorno por retângulo, clique dos vértices ou DXF; pilares colados, por clique ou DXF; escavação e interface.
+- Pelo APP_RADIER.bat (repositório `radier`): mapa de recalque e momentos, curva e tabela na mesma tela.
+
 ## 0.3.0 (2026-12-21)
 - Modelo constitutivo e drenagem por camada: Mohr-Coulomb, Hardening Soil, HS small, Soft Soil, Modified Cam-Clay e
   Linear Elastic.

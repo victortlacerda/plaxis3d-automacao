@@ -1,6 +1,8 @@
 # Histórico de versões
 
 ## Não lançado
+- `locacao-fundacoes/`: aba Radier (contorno por retângulo, clique ou DXF, e pilares), campos opcionais `radiers` e
+  `modelo_radier` no contrato v1. O modelador fica no repositório `victortlacerda/radier` ([não testado] no PLAXIS real).
 - `estacas/APP_ESTACAS.bat` (novo, [não testado] no PLAXIS real): servidor local que abre o app de locação com o botão
   Rodar no PLAXIS 3D e mostra os resultados. Modelo constitutivo por camada (MC, HS, HS small, SS, MCC, LE), com os
   atributos confirmados pelo `soiltest/`.
