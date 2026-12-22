@@ -1,6 +1,8 @@
 # Histórico de versões
 
 ## Não lançado
+- `estacas/`: se o PLAXIS levanta erro quando uma fase rompe, o programa registra o erro e segue para a leitura, sem perder
+  a curva até a ruptura (como em `sapata/`). Se nenhuma fase registrou parada, o caso continua como falha.
 - `estacas/APP_ESTACAS.bat` (novo, [não testado] no PLAXIS real): servidor local que abre o app de locação com o botão
   Rodar no PLAXIS 3D e mostra os resultados. Modelo constitutivo por camada (MC, HS, HS small, SS, MCC, LE), com os
   atributos confirmados pelo `soiltest/`.

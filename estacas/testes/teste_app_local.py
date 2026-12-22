@@ -116,6 +116,22 @@ r3 = req("/api/rodar", {"contrato": L}, chave)[1]
 espera()
 res3 = req("/api/caso?id=" + r3["id"], chave=chave)[1]
 checar(not res3["ok"] and res3["curva"], "cálculo que não chega ao fim: avisa e mostra a curva até ali")
+
+# o mesmo, com calculate() levantando erro na ruptura
+calc_ini = F.Input.calculate
+def calc_erro(self):
+    raise RuntimeError("calculation failed")
+F.Input.calculate = calc_erro
+r4 = req("/api/rodar", {"contrato": L}, chave)[1]
+espera()
+res4 = req("/api/caso?id=" + r4["id"], chave=chave)[1]
+checar(not res4["ok"] and res4["curva"], "calculate() com erro na ruptura: ainda mostra a curva até ali")
+F.Phase.__init__ = fase_ini
+r5 = req("/api/rodar", {"contrato": L}, chave)[1]
+e5 = espera()
+info5 = json.loads((S.RESULTADOS / r5["id"] / "modelo_info.json").read_text(encoding="utf-8"))
+checar(not info5["ok"] and "calculation failed" in info5["erro"], "calculate() com erro e nenhuma fase parada: não dá como calculado")
+F.Input.calculate = calc_ini
 F.Phase.__init__ = fase_ini
 con = S.api.conectar
 S.api.conectar = lambda *a: (_ for _ in ()).throw(ConnectionRefusedError("x"))

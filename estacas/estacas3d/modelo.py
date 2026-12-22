@@ -17,7 +17,7 @@ import json
 import os
 import time
 
-from .api import achar, ativar, definir, lista, nome_de, opcional, tentar, valor
+from .api import ErroPlaxis, achar, ativar, definir, lista, nome_de, opcional, tentar, valor
 from .contrato_locacao import DRENAGENS, MODELOS_SOLO
 
 # campo do contrato -> atributo do material no Input (o 1º é o confirmado no PLAXIS 3D 2024.2, ver soiltest/docs)
@@ -274,7 +274,12 @@ class EstacasPlaxis3D:
     def calcular(self):
         t0 = time.time()
         self.etapa("Calculando [validado]")
-        tentar(self.log, "calculate", lambda: self.g_i.calculate())
+        erro = None
+        try:
+            tentar(self.log, "calculate", lambda: self.g_i.calculate())
+        except ErroPlaxis as e:                 # como em sapata/: a fase que rompe pode fazer calculate() levantar erro
+            erro = e
+            self.log.append(f"[calculate levantou erro] {e}"[:600])
         res = []
         for ident, f in self.fases:
             r = {"fase": ident}
@@ -283,6 +288,11 @@ class EstacasPlaxis3D:
                 self.avisos.append(f"não consegui ler se a fase {ident} terminou bem; confira no PLAXIS.")
             r["ok"] = r["LogInfo"] is None or str(r["LogInfo"]).strip() == "0"
             res.append(r)
+        if erro is not None:
+            # só é parada do cálculo se alguma fase registrou LogInfo diferente de 0; senão nada foi calculado
+            if all(r["LogInfo"] is None or r["ok"] for r in res):
+                raise erro
+            self.avisos.append(f"o PLAXIS parou o cálculo antes do fim: {erro}"[:400])
         return res, round(time.time() - t0, 1)
 
 
