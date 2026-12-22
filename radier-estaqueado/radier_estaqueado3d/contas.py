@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 
-from .entrada import ErroEntrada, br
+from estacas3d.entrada import ErroEntrada, br
 
 LIGACOES = {"rigida": "Rigid", "rotulada": "Hinged", "livre": "Free"}
 AJUSTE_MAX = 1.0        # m; diferença de cota entre topo da estaca e radier que o programa corrige sozinho

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from estacas3d import radier_estaqueado as R  # noqa: E402
+from radier_estaqueado3d import contas as R  # noqa: E402
 from estacas3d.entrada import ErroEntrada  # noqa: E402
 
 falhas = []
