@@ -1,9 +1,8 @@
 # Histórico de versões
 
 ## Não lançado
-- `sapatas/` (novo, [não testado] no PLAXIS real): todas as sapatas do app de locação num só modelo, com app local
-  (`APP_SAPATAS.bat`), carga até um múltiplo da de serviço e recalque, distorção, giro e momentos em serviço. Campo
-  opcional `modelo_sapatas` no contrato v1. Nada em `sapata/` nem em `estacas/` mudou.
+- Contrato v1: campo opcional `modelo_sapatas`, lido pelo modelador de várias sapatas, que fica no repositório
+  [`sapatas`](https://github.com/victortlacerda/sapatas/tree/feat/sapatas) e usa o código de `estacas/`.
 - `estacas/APP_ESTACAS.bat` (novo, [não testado] no PLAXIS real): servidor local que abre o app de locação com o botão
   Rodar no PLAXIS 3D e mostra os resultados. Modelo constitutivo por camada (MC, HS, HS small, SS, MCC, LE), com os
   atributos confirmados pelo `soiltest/`.
