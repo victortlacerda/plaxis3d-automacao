@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-22)
+- Radier estaqueado: ligação com as estacas na aba Radier; estacas sob o radier não pedem carga própria.
+- Pelo APP_RADIER_ESTAQUEADO.bat (repositório `radier-estaqueado`): divisão da carga entre estacas e solo, força normal e
+  tabela das estacas, e estacas desenhadas no mapa do radier.
+
 ## 0.4.0 (2026-12-22)
 - Aba Radier: contorno por retângulo, clique dos vértices ou DXF; pilares colados, por clique ou DXF; escavação e interface.
 - Pelo APP_RADIER.bat (repositório `radier`): mapa de recalque e momentos, curva e tabela na mesma tela.

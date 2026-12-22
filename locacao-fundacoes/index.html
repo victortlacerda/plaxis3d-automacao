@@ -383,7 +383,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
     <div class="sec">
       <h3>Calcular no PLAXIS 3D</h3>
       <label class="f">Nome do projeto<input id="projNome" maxlength="60"></label>
-      <p class="note" id="semLocal">Para calcular daqui, abra o app no computador do PLAXIS: <b>APP_ESTACAS.bat</b> para estacas ou <b>APP_RADIER.bat</b> para radier. Nesta página você monta o caso e baixa o arquivo.</p>
+      <p class="note" id="semLocal">Para calcular daqui, abra o app no computador do PLAXIS: <b>APP_ESTACAS.bat</b> para estacas, <b>APP_RADIER.bat</b> para radier ou <b>APP_RADIER_ESTAQUEADO.bat</b> para radier com estacas. Nesta página você monta o caso e baixa o arquivo.</p>
       <div id="comLocal" hidden>
         <div class="grid2" style="margin-top:6px">
           <label class="f">Senha do servidor (3D)<input type="password" id="plxSenha" autocomplete="off"></label>
@@ -474,7 +474,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
    Todas as coordenadas internas em metros, sistema GLOBAL do desenho.
    ===================================================================== */
 
-const LOCAL = window.__LOCAL__ || null;
+const LOCAL = window.__LOCAL__ || null, MODELADOR = LOCAL ? window.__MODELADOR__ || "estacas" : "";
 const $ = id => document.getElementById(id);
 const fmt = (v, n = 3) => (v === null || v === undefined || !isFinite(v)) ? "" : (+v.toFixed(n)).toString();
 const num = s => { if (s === null || s === undefined) return NaN; s = String(s).trim().replace(/\s/g, ""); if (s === "") return NaN; if (s.includes(",") && !s.includes(".")) s = s.replace(",", "."); else if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", "."); return parseFloat(s); };
@@ -543,6 +543,7 @@ function raioEnvolvente(e) { return e.tipo === "sapata" ? Math.hypot(e.L, e.W) /
 /* ---------------- radier ---------------- */
 const RADIER_PADRAO = { z: 0, d: 0.6, fck: 25, E: null, nu: 0.2, gamma: 25, q: 0, interface: false, escavar: false, lig: "rigida" };
 const COR_RADIER = "#b26a00";
+const LIGACOES = [["rigida", "Rígida (passa momento)"], ["rotulada", "Rotulada (sem momento)"], ["livre", "Livre (sem ligação)"]];
 const areaPoli = P => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + (p[0] - P[0][0]) * (q[1] - P[0][1]) - (q[0] - P[0][0]) * (p[1] - P[0][1]); }, 0)) / 2;
 function larguraPoli(P) {   // menor largura entre retas paralelas a um dos lados
   let B = Infinity;
@@ -575,6 +576,7 @@ function renderRadiers() {
     <div class="grid3">${CAMPOS_RAD.map(([k, l, d]) => `<label class="f" title="${d}">${l}<input inputmode="decimal" data-k="${k}" id="rad${i}_${k}" value="${r[k] ?? ""}"></label>`).join("")}</div>
     <label class="chk"><input type="checkbox" data-k="escavar"${r.escavar ? " checked" : ""}> escavar o solo acima da base</label>
     <label class="chk"><input type="checkbox" data-k="interface"${r.interface ? " checked" : ""}> interface entre o solo e a placa</label>
+    <label class="f" style="margin-top:8px" title="Só vale quando há estacas sob o radier">Ligação com as estacas<select data-k="lig" id="rad${i}_lig">${LIGACOES.map(([v, l]) => `<option value="${v}"${r.lig === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
     <div class="grid2" style="margin-top:8px"><label class="f">Vértices: x; y<textarea data-k="pts" id="rad${i}_pts" spellcheck="false">${r.pts.map(p => fmt(p[0]) + "; " + fmt(p[1])).join("\n")}</textarea></label>
     <label class="f">Pilares: nome; x; y; N (kN)<textarea data-k="pilares" id="rad${i}_pilares" spellcheck="false" placeholder="P1; 2,0; 2,0; 900">${r.pilares.map(p => [esc(p.nome), fmt(p.x), fmt(p.y), fmt(p.N)].join("; ")).join("\n")}</textarea></label></div>
     <p class="note">Área <b>${fmt(areaPoli(r.pts), 2)} m²</b> · carga <b>${fmt(cargaRadier(r), 0)} kN</b> · média <b>${fmt(cargaRadier(r) / areaPoli(r.pts), 1)} kPa</b>, sem o peso próprio</p></div>`).join("")
@@ -586,6 +588,7 @@ $("radiers").addEventListener("change", ev => {
   const r = S.radiers[+box.dataset.i], v = ev.target.value;
   const recusa = m => { toast(m); ev.target.classList.add("falta"); };
   if (k === "nome") { if (!v.trim()) return recusa("Dê um nome ao radier."); pushHist(); r.nome = v.trim(); }
+  else if (k === "lig") { pushHist(); r.lig = v; }
   else if (k === "escavar" || k === "interface") { pushHist(); r[k] = ev.target.checked; }
   else if (k === "pts" || k === "pilares") {
     // linha com erro: o texto fica na tela para corrigir, e o radier não muda
@@ -643,7 +646,11 @@ function desenharRadiers() {
 }
 function conferirRadiers() {
   const W = [], nomes = S.radiers.map(r => r.nome);
-  if (S.radiers.length && LOCAL && window.__MODELADOR__ !== "radier") W.push("Este app calcula só estacas e deixa o radier de fora. Para o radier, abra o APP_RADIER.bat.");
+  if (S.radiers.length && MODELADOR === "estacas") W.push("Este app calcula só estacas e deixa o radier de fora. Para o radier, abra o APP_RADIER.bat; para radier com estacas, o APP_RADIER_ESTAQUEADO.bat.");
+  if (MODELADOR === "radier-estaqueado") {
+    if (!S.radiers.length) W.push("Falta o radier: crie o contorno na aba Radier.");
+    for (const r of S.radiers) if (!S.elementos.some(e => e.tipo === "estaca" && noRadier(e.x, e.y, r))) W.push(`Radier ${r.nome}: nenhuma estaca embaixo.`);
+  }
   if (new Set(nomes).size < nomes.length) W.push("Há radiers com o mesmo nome.");
   for (const r of S.radiers) {
     if (!(cargaRadier(r) > 0)) W.push(`Radier ${r.nome}: sem carga; informe a distribuída ou os pilares.`);
@@ -724,7 +731,8 @@ function conferencias() {
     }
   }
   if (nEsp > 8) W.push(`… mais ${nEsp - 8} pares de estacas próximas.`);
-  const z0 = est.filter(e => !(e.carga > 0)).length;
+  // sob um radier, a carga entra pelo radier; só o app de estacas ignora o radier e usa a carga de cada estaca
+  const z0 = est.filter(e => !(e.carga > 0) && (MODELADOR === "estacas" || !S.radiers.some(r => noRadier(e.x, e.y, r)))).length;
   if (z0) W.push(`${z0} estaca(s) sem carga: o modelador usa 500 kN em cada uma; dentro de um bloco com alguma carga, vale só a soma das informadas.`);
   return vazio() ? W : W.concat(conferirRadiers(), conferirSolo(est));
 }
@@ -1870,10 +1878,11 @@ function mapaRadier(fig, rad, nos, campo) {
   const d = P.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("") + "Z";
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("height", h);
   svg.innerHTML = `<clipPath id="recRad"><path d="${d}"/></clipPath><g clip-path="url(#recRad)">${cel}</g><path d="${d}" fill="none" stroke="#14233b" stroke-width="1.3"/>`
+    + (rad.estacas || []).map(e => `<circle cx="${X(e.x)}" cy="${Y(e.y)}" r="${Math.max(3, e.D / 2 * k)}" fill="none" stroke="#14233b" stroke-width="1.5" stroke-dasharray="3 2"><title>${esc(e.nome)}</title></circle>`).join("")
     + rad.pilares.map(p => `<rect x="${X(p.x) - 4}" y="${Y(p.y) - 4}" width="8" height="8" fill="#14233b" stroke="#fff" stroke-width="1.5"/><text x="${X(p.x)}" y="${Y(p.y) - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#14233b" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(p.nome)}</text>`).join("")
     + `<g font-size="11" fill="#5a6f8c"><text x="${X(x0)}" y="${h - 6}">x ${n1(x0, 1)}</text><text x="${X(x1)}" y="${h - 6}" text-anchor="end">${n1(x1, 1)} m</text></g><circle r="5" fill="none" stroke="#14233b" stroke-width="2" visibility="hidden"/>`;
   fig.querySelector(".rampa").innerHTML = `<span>${n1(lo, casas)}</span><i style="background:linear-gradient(90deg,${cs.join()})"></i><span>${n1(hi, casas)} ${un}</span>`;
-  const bola = svg.querySelector("circle");
+  const bola = svg.querySelector("circle[visibility]");
   svg.onpointermove = ev => { const r = svg.getBoundingClientRect(), e = w / r.width, x = x0 + ((ev.clientX - r.left) * e - X(x0)) / k, y = y0 + (Y(y0) - (ev.clientY - r.top) * e) / k;
     if (!pointInPoly(x, y, P)) return svg.onpointerleave();
     const n = perto(x, y); bola.setAttribute("cx", X(n.x)); bola.setAttribute("cy", Y(n.y)); bola.setAttribute("visibility", "visible");
@@ -1890,24 +1899,36 @@ function mostrarRadier(r) {
   const op = (id, vs) => `<select id="${id}">${vs.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
   const pil = linhas.flatMap(l => (l.pilares || []).map(p => ({ ...p, radier: l.radier })));
   if (rads.length) st.rad = rads[0].nome;
+  // radier estaqueado: divisão da carga e força normal nas estacas
+  const div = (r.divisao || []).filter(d => temNum(d.alfa)), fim = div.filter(d => d.final), ests = r.estacas || [];
+  const parcela = [...new Set(div.map(d => d.radier))].map(nome => ({ nome, p: div.filter(d => d.radier === nome).map(d => [d.total_kN, d.alfa * 100]) }));
+  const normal = Object.entries(r.N || {}).map(([nome, ps]) => ({ nome, p: ps.map(p => [p.N, p.z]).filter(p => p.every(temNum)) })).filter(q => q.p.length);
+  st.div = parcela[0]?.nome; st.normal = normal[0]?.nome;
   abrirRes(cabRes(r.id, `<span class="note" style="margin:0">${esc(r.data || "")}</span><button class="btn" id="resPasta">Abrir pasta</button>`)
     + (r.erro ? `<div class="erro">${parou ? `<b>O cálculo não chegou ao fim</b>: parou com ${n1(r.SumMstage_final * 100)} % da carga aplicada. Pode ser ruptura do solo ou problema numérico; confira no PLAXIS. Os resultados vão até esse ponto.<br>` : "<b>Não deu certo.</b> "}${esc(r.erro)}</div>` : r.calculado ? "" : `<p class="note">Modelo montado e salvo, sem calcular: ${esc(r.projeto || "")}</p>`)
     + ((r.avisos || []).length ? `<details${r.erro ? "" : " open"}><summary style="cursor:pointer;font-weight:600">Avisos (${r.avisos.length})</summary><ul class="warns">${r.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details>` : "")
-    + `<div class="graf">${rads.length ? `<figure id="gMapa"><figcaption>${op("selCampo", Object.entries(MAPAS).filter(([c]) => rads.some(q => (((c === "pressao_kPa" ? r.contato : r.placas) || {})[q.nome] || []).some(n => temNum(n[c])))).map(([c, v]) => [c, v[0]]))}${rads.length > 1 ? op("selRad", rads.map(q => [q.nome, q.nome])) : `<span>${esc(st.rad)}</span>`}</figcaption><svg role="img" aria-label="Mapa em planta do radier"></svg><div class="rampa"></div><div class="dica" hidden></div></figure>` : ""}${curva.length ? `<figure id="gCurva"><figcaption>Carga × recalque ${op("selCurva", nomes.map(n => [n, n]))}</figcaption><svg role="img" aria-label="Curva carga por recalque"></svg><div class="dica" hidden></div></figure>` : ""}</div>`
+    + `<div class="graf">${rads.length ? `<figure id="gMapa"><figcaption>${op("selCampo", Object.entries(MAPAS).filter(([c]) => rads.some(q => (((c === "pressao_kPa" ? r.contato : r.placas) || {})[q.nome] || []).some(n => temNum(n[c])))).map(([c, v]) => [c, v[0]]))}${rads.length > 1 ? op("selRad", rads.map(q => [q.nome, q.nome])) : `<span>${esc(st.rad)}</span>`}</figcaption><svg role="img" aria-label="Mapa em planta do radier"></svg><div class="rampa"></div><div class="dica" hidden></div></figure>` : ""}${curva.length ? `<figure id="gCurva"><figcaption>Carga × recalque ${op("selCurva", nomes.map(n => [n, n]))}</figcaption><svg role="img" aria-label="Curva carga por recalque"></svg><div class="dica" hidden></div></figure>` : ""}${parcela.length ? `<figure id="gDiv"><figcaption>Parcela da carga nas estacas ${op("selDiv", parcela.map(q => [q.nome, q.nome]))}</figcaption><svg role="img" aria-label="Parcela da carga nas estacas conforme a carga total"></svg><div class="dica" hidden></div></figure>` : ""}${normal.length ? `<figure id="gNormal"><figcaption>Força normal na estaca ${op("selNormal", normal.map(q => [q.nome, q.nome]))}</figcaption><svg role="img" aria-label="Força normal ao longo da estaca"></svg><div class="dica" hidden></div></figure>` : ""}</div>`
+    + (fim.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga total (kN)</th><th>Estacas (kN)</th><th>Estacas (%)</th><th>Solo sob o radier (kN)</th><th>Solo (%)</th></tr></thead><tbody>${fim.map(d => `<tr data-r="${esc(d.radier)}"><td>${esc(d.radier)}</td><td>${n1(d.total_kN)}</td><td>${n1(d.estacas_kN)}</td><td>${n1(d.alfa * 100)}</td><td>${n1(d.contato_kN)}</td><td>${n1(100 - d.alfa * 100)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">Carga total = cargas aplicadas + peso do radier. Estacas = soma das forças normais no topo. Solo sob o radier = diferença entre as duas, com a subpressão da água incluída.</p>` : "")
     + (linhas.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga (kN)</th><th>Recalque máx. (mm)</th><th>médio (mm)</th><th>mín. (mm)</th><th>Diferencial (mm)</th><th>Distorção entre pilares</th><th>k<sub>v</sub> médio (kN/m³)</th><th>M11 mín. a máx. (kNm/m)</th><th>M22 mín. a máx. (kNm/m)</th></tr></thead><tbody>${linhas.map(l => `<tr data-r="${esc(l.radier)}"><td>${esc(l.radier)}</td><td>${n1(l.carga_kN)}</td><td>${n1(l.recalque_max_mm, 1)}</td><td>${n1(l.recalque_medio_mm, 1)}</td><td>${n1(l.recalque_min_mm, 1)}</td><td>${n1(l.diferencial_mm, 1)}</td><td>${l.distorcao > 1e-9 ? `1/${n1(1 / l.distorcao)} (${esc(l.distorcao_entre)})` : "–"}</td><td>${n1(l.kv_kN_m3)}</td><td>${n1(l.M11_min)} a ${n1(l.M11_max)}</td><td>${n1(l.M22_min)} a ${n1(l.M22_max)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">Recalque da fase Carga, sem o do peso próprio. Distorção = maior recalque diferencial entre dois pilares ÷ distância entre eles. k<sub>v</sub> = pressão média ÷ recalque médio. M11 e M22 seguem os eixos locais e o sinal do PLAXIS; sob pilar pontual, o pico de momento depende da malha.</p>` : "")
     + (pil.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Pilar</th><th>Radier</th><th>N informado (kN)</th><th>Recalque (mm)</th></tr></thead><tbody>${pil.map(p => `<tr data-r="${esc(p.radier)}" data-p="${esc(p.radier + ": " + p.nome)}"><td>${esc(p.nome)}</td><td>${esc(p.radier)}</td><td>${n1(p.N_kN)}</td><td>${n1(p.recalque_mm, 1)}</td></tr>`).join("")}</tbody></table></div>` : "")
+    + (ests.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Estaca</th><th>N no topo (kN)</th><th>N na ponta (kN)</th><th>Atrito mobilizado (kN)</th><th>Resist. total (kN)</th><th>Mobilizado (%)</th></tr></thead><tbody>${ests.map(l => `<tr data-e="${esc(l.estaca)}"><td>${esc(l.estaca)}</td><td>${n1(l.N_topo_kN)}</td><td>${n1(l.N_ponta_kN)}</td><td>${n1(l.atrito_kN)}</td><td>${n1(l.R_total_kN)}</td><td>${n1(l.mobilizado_pct)}</td></tr>`).join("")}</tbody></table></div><p class="note">Compressão positiva. Mobilizado = força normal no topo ÷ resistência total informada (lateral + ponta).</p>` : "")
     + ((r.arquivos || []).length ? `<p class="note">Arquivos: ${r.arquivos.map(a => `<a href="/resultados/${encodeURIComponent(r.id)}/${encodeURIComponent(a)}" download>${esc(a)}</a>`).join(" · ")}</p>` : ""));
   const pinta = () => {
     if (curva.length) { $("selCurva").value = st.curva; grafico($("gCurva"), curva, st.curva, "Carga aplicada no radier (kN)", { t: "Recalque (mm)", u: "mm", desce: true }, 1); }
     if (rads.length) { if (!nos(st.campo).length) st.campo = "recalque_mm"; $("selCampo").value = st.campo; if ($("selRad")) $("selRad").value = st.rad; mapaRadier($("gMapa"), rads.find(q => q.nome === st.rad), nos(st.campo), st.campo); }
-    document.querySelectorAll("#res tbody tr").forEach(tr => tr.classList.toggle("on", tr.dataset.p ? tr.dataset.p === st.curva : tr.dataset.r === st.rad));
+    if (parcela.length) { $("selDiv").value = st.div; grafico($("gDiv"), parcela, st.div, "Carga total, com o peso do radier (kN)", { t: "Parcela nas estacas (%)", u: "%" }, 1); }
+    if (normal.length) { $("selNormal").value = st.normal; grafico($("gNormal"), normal, st.normal, "Força normal (kN)", { t: "Cota z (m)", u: "m" }, 2); }
+    document.querySelectorAll("#res tbody tr").forEach(tr => tr.classList.toggle("on", tr.dataset.e ? tr.dataset.e === st.normal : tr.dataset.p ? tr.dataset.p === st.curva : tr.dataset.r === st.rad));
   };
   resAtual = pinta; pinta();
   if (curva.length) $("selCurva").onchange = e => { st.curva = e.target.value; pinta(); };
   if (rads.length) $("selCampo").onchange = e => { st.campo = e.target.value; pinta(); };
   if ($("selRad")) $("selRad").onchange = e => { st.rad = e.target.value; pinta(); };
-  document.querySelectorAll("#res tbody tr").forEach(tr => tr.onclick = () => { if (rads.some(q => q.nome === tr.dataset.r)) st.rad = tr.dataset.r; const c = tr.dataset.p || tr.dataset.r + ": centro"; if (nomes.includes(c)) st.curva = c; pinta(); });
+  if (parcela.length) $("selDiv").onchange = e => { st.div = e.target.value; pinta(); };
+  if (normal.length) $("selNormal").onchange = e => { st.normal = e.target.value; pinta(); };
+  document.querySelectorAll("#res tbody tr").forEach(tr => tr.onclick = () => { if (tr.dataset.e) { if (normal.some(q => q.nome === tr.dataset.e)) st.normal = tr.dataset.e; return pinta(); } if (parcela.some(q => q.nome === tr.dataset.r)) st.div = tr.dataset.r; if (rads.some(q => q.nome === tr.dataset.r)) st.rad = tr.dataset.r; const c = tr.dataset.p || tr.dataset.r + ": centro"; if (nomes.includes(c)) st.curva = c; pinta(); });
   $("resPasta").onclick = () => pedir("/api/abrir_pasta", { id: r.id }).then(d => toast(d.pasta), e => toast(e.message));
 }
 function mostrarResultado(r) {
