@@ -1,0 +1,54 @@
+{
+ "formato": "locacao-fundacoes-plaxis3d",
+ "versao": 1,
+ "projeto": {
+  "nome": "Sapata isolada"
+ },
+ "unidades": {
+  "comprimento": "m",
+  "forca": "kN",
+  "angulo": "graus"
+ },
+ "origem_global": {
+  "x": 0,
+  "y": 0
+ },
+ "sapatas": [
+  {
+   "nome": "S1",
+   "x": 0,
+   "y": 0,
+   "cz": 0,
+   "L": 2,
+   "W": 2,
+   "d": 0.5,
+   "rot_graus": 0,
+   "carga_kN": 400,
+   "grupo": ""
+  }
+ ],
+ "estacas": [],
+ "solo": {
+  "nivel_agua": -3,
+  "camadas": [
+   {
+    "nome": "Argila arenosa",
+    "modelo": "MC",
+    "drenagem": "D",
+    "espessura": 6,
+    "gamma_unsat": 17,
+    "gamma_sat": 18,
+    "E": 15000,
+    "nu": 0.3,
+    "c": 10,
+    "phi": 25,
+    "psi": 0
+   }
+  ]
+ },
+ "modelo_sapatas": {
+  "malha": "coarse",
+  "fator_carga": 2,
+  "passos": 20
+ }
+}

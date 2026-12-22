@@ -78,6 +78,15 @@ Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P[
 - Os módulos do HS são os de referência, na tensão `pref`. K0nc e Rf ficam no automático do PLAXIS.
 - Arquivo sem `solo` continua válido, mas o modelador de estacas não calcula sem um solo informado.
 
+### `modelo_sapatas` (lido só por `sapatas/`)
+
+```json
+"modelo_sapatas": { "fck_MPa": 25, "fator_carga": 3, "passos": 30, "malha": "medium", "refino": 0.25 }
+```
+
+`carga_kN` da sapata é a carga de serviço; a fase Carga vai até `fator_carga` × ela. `refino` é o CoarsenessFactor da
+superfície das sapatas (1 = sem refino). Também aceita `gamma_concreto` (25 kN/m³) e `nu` (0,2).
+
 ## Regras de evolução
 
 - Campo novo entra como **opcional** com padrão que mantém o comportamento atual (mesma regra do `plaxis3d-automacao`).

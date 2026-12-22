@@ -1,0 +1,99 @@
+{
+ "formato": "locacao-fundacoes-plaxis3d",
+ "versao": 1,
+ "projeto": {
+  "nome": "Quatro sapatas"
+ },
+ "unidades": {
+  "comprimento": "m",
+  "forca": "kN",
+  "angulo": "graus"
+ },
+ "origem_global": {
+  "x": 0,
+  "y": 0
+ },
+ "sapatas": [
+  {
+   "nome": "S1",
+   "x": 0,
+   "y": 0,
+   "cz": -1,
+   "L": 1.8,
+   "W": 1.8,
+   "d": 0.5,
+   "rot_graus": 0,
+   "carga_kN": 350,
+   "grupo": ""
+  },
+  {
+   "nome": "S2",
+   "x": 5,
+   "y": 0,
+   "cz": -1,
+   "L": 2.2,
+   "W": 2.2,
+   "d": 0.6,
+   "rot_graus": 0,
+   "carga_kN": 600,
+   "grupo": ""
+  },
+  {
+   "nome": "S3",
+   "x": 0,
+   "y": 5,
+   "cz": -1,
+   "L": 1.8,
+   "W": 1.8,
+   "d": 0.5,
+   "rot_graus": 0,
+   "carga_kN": 350,
+   "grupo": ""
+  },
+  {
+   "nome": "S4",
+   "x": 5,
+   "y": 5,
+   "cz": -1.5,
+   "L": 2.4,
+   "W": 1.6,
+   "d": 0.5,
+   "rot_graus": 30,
+   "carga_kN": 450,
+   "grupo": ""
+  }
+ ],
+ "estacas": [],
+ "solo": {
+  "nivel_agua": -3,
+  "camadas": [
+   {
+    "nome": "Argila arenosa",
+    "modelo": "MC",
+    "drenagem": "D",
+    "espessura": 6,
+    "gamma_unsat": 17,
+    "gamma_sat": 18,
+    "E": 15000,
+    "nu": 0.3,
+    "c": 10,
+    "phi": 25,
+    "psi": 0
+   },
+   {
+    "nome": "Areia compacta",
+    "modelo": "MC",
+    "drenagem": "D",
+    "espessura": 24,
+    "gamma_unsat": 18,
+    "gamma_sat": 20,
+    "E": 60000,
+    "nu": 0.3,
+    "c": 1,
+    "phi": 33,
+    "psi": 3
+   }
+  ]
+ },
+ "modelo_sapatas": {}
+}
