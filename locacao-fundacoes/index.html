@@ -75,6 +75,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radiu
 
 /* ---- área principal ---- */
 main{position:relative;display:grid;grid-template-rows:auto 1fr 6px var(--tableH,250px);min-height:0;min-width:0}
+main:has(>#tablewrap.fora){grid-template-rows:auto 1fr}
 .toolbar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
 .tool{display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-weight:600;font-size:12px}
 .tool kbd{font-family:var(--mono);font-size:10px;color:var(--muted2);border:1px solid var(--border2);border-radius:3px;padding:0 3px}
@@ -103,6 +104,7 @@ table.el input:focus{background:#fff;border-color:var(--accent);outline:none}
 table.el input:disabled{color:var(--muted2)}
 table.el td.nm input{font-family:var(--sans);font-weight:600;min-width:64px}
 table.el select{min-width:84px}
+.fora{display:none!important}
 .tag{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 .xbtn{border:0;background:none;cursor:pointer;color:var(--muted2);font-size:15px;padding:0 6px}
 .xbtn:hover{color:var(--err)}
@@ -148,8 +150,8 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
 <header>
   <div class="logo">F</div>
   <div>
-    <h1>Locação de Fundações → PLAXIS 3D</h1>
-    <div class="sub">Sapatas, estacas e radier por coordenadas, desenho DXF ou clique na planta</div>
+    <h1 id="titulo">Locação de Fundações → PLAXIS 3D</h1>
+    <div class="sub"><span id="subTipos">Sapatas, estacas e radier</span> por coordenadas, desenho DXF ou clique na planta</div>
   </div>
   <div class="sp"></div>
   <span class="pill" id="pillCount">0 sapatas · 0 estacas · 0 radiers</span>
@@ -158,10 +160,10 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
 
 <aside>
   <div class="tabs" id="tabs">
-    <button data-t="el" class="on">Elementos</button>
-    <button data-t="rad">Radier</button>
+    <button data-t="el" class="on" data-so="sapata estaca">Elementos</button>
+    <button data-t="rad" data-so="radier">Radier</button>
     <button data-t="dxf">DXF / DWG</button>
-    <button data-t="tab">Coordenadas</button>
+    <button data-t="tab" data-so="sapata estaca">Coordenadas</button>
     <button data-t="solo">Solo</button>
     <button data-t="exp">PLAXIS 3D</button>
   </div>
@@ -169,7 +171,7 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
 
   <!-- ===== ELEMENTOS ===== -->
   <div class="pane on" id="p-el">
-    <div class="sec">
+    <div class="sec" data-so="sapata">
       <h3>Padrões da sapata (novas)</h3>
       <div class="grid2">
         <label class="f">L, lado em x (m)<input type="number" step="0.05" id="dS_L"></label>
@@ -181,13 +183,13 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
       </div>
       <p class="note">z = 0 é a superfície do terreno; negativo = sapata embutida (profundidade = −z), igual ao <b>plaxis3d-automacao</b>.</p>
     </div>
-    <div class="sec">
+    <div class="sec" data-so="estaca">
       <h3>Padrões da estaca (novas)</h3>
       <div class="grid2">
         <label class="f">Diâmetro D (m)<input type="number" step="0.05" id="dE_D"></label>
         <label class="f">Comprimento (m)<input type="number" step="0.5" id="dE_comp"></label>
         <label class="f">Cota do topo z (m)<input type="number" step="0.1" id="dE_ztopo"></label>
-        <label class="f">Carga (kN)<input type="number" step="10" id="dE_carga"></label>
+        <label class="f" data-so="avulsa">Carga (kN)<input type="number" step="10" id="dE_carga"></label>
       </div>
       <div class="row" style="margin-top:8px">
         <button class="btn" id="applyDefaults" title="Aplica os padrões acima aos elementos selecionados">Aplicar aos selecionados</button>
@@ -197,22 +199,22 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
       <h3>Arranjo retangular</h3>
       <div class="box">
         <div class="grid3">
-          <label class="f">Tipo<select id="arTipo"><option value="estaca">Estaca</option><option value="sapata">Sapata</option></select></label>
+          <label class="f" data-so="mistura">Tipo<select id="arTipo"><option value="estaca" data-so="estaca">Estaca</option><option value="sapata" data-so="sapata">Sapata</option></select></label>
           <label class="f">x₀ (m)<input type="number" id="arX" value="0"></label>
           <label class="f">y₀ (m)<input type="number" id="arY" value="0"></label>
           <label class="f">nx<input type="number" id="arNx" value="2" min="1"></label>
           <label class="f">ny<input type="number" id="arNy" value="2" min="1"></label>
-          <label class="f">Grupo<input type="text" id="arG" placeholder="B1"></label>
+          <label class="f" data-so="avulsa">Grupo<input type="text" id="arG" placeholder="B1"></label>
           <label class="f">sx (m)<input type="number" id="arSx" value="1.5" step="0.05"></label>
           <label class="f">sy (m)<input type="number" id="arSy" value="1.5" step="0.05"></label>
           <label class="f">&nbsp;<button class="btn pri" id="arGo">Gerar</button></label>
         </div>
-        <p class="note">(x₀, y₀) é o centro do arranjo em coordenadas globais. Útil para grupos de estacas sob um bloco.</p>
+        <p class="note">(x₀, y₀) é o centro do arranjo em coordenadas globais.<span data-so="bloco"> Útil para grupos de estacas sob um bloco.</span></p>
       </div>
     </div>
     <div class="sec">
       <h3>Atalhos</h3>
-      <p class="note"><b>V</b> selecionar · <b>S</b> sapata · <b>E</b> estaca · <b>R</b> radier · <b>P</b> pilar · <b>F</b> enquadrar · <b>Del</b> apagar · <b>Ctrl+Z / Ctrl+Y</b> desfazer/refazer · <b>Ctrl+A</b> tudo · setas movem a seleção pelo passo da grade.<br>Roda do mouse = zoom; arrastar com botão do meio, botão direito ou <b>espaço</b> = mover a vista. Arrastar no vazio (modo V) seleciona por janela.</p>
+      <p class="note"><b>V</b> selecionar<span data-so="sapata"> · <b>S</b> sapata</span><span data-so="estaca"> · <b>E</b> estaca</span><span data-so="radier"> · <b>R</b> radier · <b>P</b> pilar</span> · <b>F</b> enquadrar · <b>Del</b> apagar · <b>Ctrl+Z / Ctrl+Y</b> desfazer/refazer · <b>Ctrl+A</b> tudo · setas movem a seleção pelo passo da grade.<br>Roda do mouse = zoom; arrastar com botão do meio, botão direito ou <b>espaço</b> = mover a vista. Arrastar no vazio (modo V) seleciona por janela.</p>
     </div>
   </div>
 
@@ -266,9 +268,9 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
     <div class="sec" id="dxfLayersSec" style="display:none">
       <h3>Camadas (layers): o que cada uma representa</h3>
       <div class="layers"><table id="dxfLayers"></table></div>
-      <p class="note"><b>Estacas</b>: cada círculo vira uma estaca (D = 2r; círculos concêntricos contam uma vez). <b>Sapatas</b>: cada polilinha fechada retangular vira uma sapata (L, W e rotação lidos do desenho; retângulos dentro de outro, como pilares, são descartados). <b>Pontos</b>: blocos (INSERT) e POINT viram elementos do tipo escolhido abaixo, com as dimensões padrão. <b>Rótulos</b>: textos usados para nomear o elemento mais próximo.</p>
+      <p class="note"><span data-so="estaca"><b>Estacas</b>: cada círculo vira uma estaca (D = 2r; círculos concêntricos contam uma vez). </span><span data-so="sapata"><b>Sapatas</b>: cada polilinha fechada retangular vira uma sapata (L, W e rotação lidos do desenho; retângulos dentro de outro, como pilares, são descartados). </span><span data-so="radier"><b>Radiers</b>: cada contorno fechado vira um radier. <b>Pilares do radier</b>: círculos, retângulos ou blocos dentro dele. </span><span data-so="sapata estaca"><b>Pontos</b>: blocos (INSERT) e POINT viram <span data-so="mistura">elementos do tipo escolhido abaixo</span><span data-so="unica"><span class="nomeTipo"></span></span>, com as dimensões padrão. <b>Rótulos</b>: textos usados para nomear o elemento mais próximo.</span></p>
       <div class="grid2" style="margin-top:8px">
-        <label class="f">Tipo para “Pontos”<select id="dxfPtTipo"><option value="estaca">Estaca</option><option value="sapata">Sapata</option></select></label>
+        <label class="f" data-so="mistura">Tipo para “Pontos”<select id="dxfPtTipo"><option value="estaca" data-so="estaca">Estaca</option><option value="sapata" data-so="sapata">Sapata</option></select></label>
         <label class="f">Elementos anteriores do DXF<select id="dxfReplace"><option value="1">substituir</option><option value="0">manter e somar</option></select></label>
       </div>
       <div class="row" style="margin-top:10px">
@@ -295,7 +297,7 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
 S1	sapata	612345,20	7801234,50	2,0	1,5
 E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <div class="grid2" style="margin-top:6px">
-        <label class="f">Tipo quando faltar a coluna<select id="pasteTipo"><option value="sapata">Sapata</option><option value="estaca">Estaca</option></select></label>
+        <label class="f" data-so="mistura">Tipo quando faltar a coluna<select id="pasteTipo"><option value="sapata" data-so="sapata">Sapata</option><option value="estaca" data-so="estaca">Estaca</option></select></label>
         <label class="f">Linhas atuais<select id="pasteReplace"><option value="0">manter e somar</option><option value="1">substituir tudo</option></select></label>
       </div>
       <div class="row" style="margin-top:8px">
@@ -309,9 +311,9 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <h3>Colunas reconhecidas</h3>
       <p class="note">
         Com cabeçalho na 1ª linha, a ordem é livre. Nomes aceitos (sem acento, maiúsculas ou minúsculas):<br>
-        <b>nome</b> (id, elemento, pilar) · <b>tipo</b> (sapata/estaca, S/E) · <b>x</b> (e, este, leste) · <b>y</b> (n, norte) ·
-        <b>L</b> (lx) · <b>W</b> (ly) · <b>d</b> (esp, espessura) · <b>cz</b> (z, cota) ou <b>Df</b> (profundidade, vira z = −Df) · <b>rot</b> (angulo) ·
-        <b>D</b> (diam, diametro) · <b>comp</b> (comprimento) · <b>ztopo</b> (arrasamento) · <b>carga</b> (p, fz, carga_kn) · <b>grupo</b> (bloco).<br>
+        <b>nome</b> (id, elemento, pilar) · <span data-so="mistura"><b>tipo</b> (sapata/estaca, S/E) · </span> <b>x</b> (e, este, leste) · <b>y</b> (n, norte) ·
+        <span data-so="sapata"><b>L</b> (lx) · <b>W</b> (ly) · <b>d</b> (esp, espessura) · <b>cz</b> (z, cota) ou <b>Df</b> (profundidade, vira z = −Df) · <b>rot</b> (angulo)</span><span data-so="mistura"> · </span>
+        <span data-so="estaca"><b>D</b> (diam, diametro) · <b>comp</b> (comprimento) · <b>ztopo</b> (arrasamento)</span><span data-so="avulsa"> · <b>carga</b> (p, fz, carga_kn) · <b>grupo</b> (bloco)</span>.<br>
         Sem cabeçalho: <b>nome, x, y</b> (ou só <b>x, y</b>). Separador: tabulação, ponto e vírgula ou vírgula; vírgula decimal é aceita.
       </p>
     </div>
@@ -331,7 +333,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <button class="btn pri" id="camAdd">Adicionar camada</button>
         <button class="btn" id="camEx">Carregar exemplo</button>
       </div>
-      <p class="note">Cada camada tem o seu modelo constitutivo; os campos mudam com ele. Parâmetros efetivos; passe o mouse no nome do campo para ver o que é. <b>Não drenado A</b> gera poropressão na fase de carga. <b>q_s</b> é o atrito lateral unitário último e <b>q_b</b> a resistência de ponta unitária; os dois só valem para estacas e são valores seus (o app não estima). A última camada vai até o fundo do modelo.</p>
+      <p class="note">Cada camada tem o seu modelo constitutivo; os campos mudam com ele. Parâmetros efetivos; passe o mouse no nome do campo para ver o que é. <b>Não drenado A</b> gera poropressão na fase de carga.<span data-so="estaca"> <b>q_s</b> é o atrito lateral unitário último e <b>q_b</b> a resistência de ponta unitária; os dois só valem para estacas e são valores seus (o app não estima).</span> A última camada vai até o fundo do modelo.</p>
     </div>
     <div class="sec">
       <h3>Perfil</h3>
@@ -340,14 +342,14 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
     <div class="sec">
       <h3>Opções do modelo</h3>
       <div class="grid3">
-        <label class="f">fck (MPa)<input inputmode="decimal" id="mod_fck"></label>
-        <label class="f">Bloco: espess. (m)<input inputmode="decimal" id="mod_bloco_esp"></label>
-        <label class="f">Bloco: folga (m)<input inputmode="decimal" id="mod_bloco_folga"></label>
+        <label class="f" data-so="estaca">fck das estacas (MPa)<input inputmode="decimal" id="mod_fck"></label>
+        <label class="f" data-so="bloco">Bloco: espess. (m)<input inputmode="decimal" id="mod_bloco_esp"></label>
+        <label class="f" data-so="bloco">Bloco: folga (m)<input inputmode="decimal" id="mod_bloco_folga"></label>
         <label class="f">Fator nas cargas<input inputmode="decimal" id="mod_fator"></label>
         <label class="f">Passos mínimos<input inputmode="decimal" id="mod_passos"></label>
         <label class="f">Malha<select id="mod_malha"><option>very coarse</option><option>coarse</option><option>medium</option><option>fine</option><option>very fine</option></select></label>
       </div>
-      <p class="note">Estacas com o mesmo <b>Grupo</b> na tabela ficam sob um bloco. fck e bloco valem para estacas; o fck do radier fica na aba Radier.</p>
+      <p class="note"><span data-so="bloco">Estacas com o mesmo <b>Grupo</b> na tabela ficam sob um bloco. </span><span data-so="radier">O fck do radier fica na aba Radier.</span></p>
     </div>
   </div>
 
@@ -374,7 +376,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <label class="f">Profundidade (m)<input type="number" id="domDepth" step="0.5" placeholder="auto"></label>
       </div>
       <div class="kv" id="domKv" style="margin-top:8px"></div>
-      <p class="note">Automático: folga = máx(2 × maior lado de sapata, 10 × maior diâmetro de estaca, 1,5 × largura do radier, 5 m); profundidade = máx(2 × maior lado abaixo da sapata mais funda, 2 × largura abaixo do radier, ponta mais funda + máx(5 m, 0,5 × maior comprimento)). É só ponto de partida: o app de modelagem decide o domínio final.</p>
+      <p class="note">Automático: folga = o maior entre <span data-so="sapata">2 × maior lado de sapata, </span><span data-so="estaca">10 × maior diâmetro de estaca, </span><span data-so="radier">1,5 × largura do radier, </span>5 m; fundo = o mais fundo entre <span data-so="sapata">2 × maior lado abaixo da sapata mais funda, </span><span data-so="radier">2 × largura abaixo do radier, </span><span data-so="estaca">ponta mais funda + máx(5 m; 0,5 × maior comprimento), </span>5 m. É só ponto de partida: o app de modelagem decide o domínio final.</p>
     </div>
     <div class="sec">
       <h3>Conferências</h3>
@@ -405,7 +407,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
       <h3>Arquivo</h3>
       <div class="row">
         <button class="btn" id="expJson">Baixar JSON (PLAXIS 3D)</button>
-        <button class="btn" id="expCsv">Baixar CSV</button>
+        <button class="btn" id="expCsv" data-so="sapata estaca">Baixar CSV</button>
         <button class="btn" id="expCopy">Copiar JSON</button>
       </div>
       <div class="row" style="margin-top:6px">
@@ -424,13 +426,13 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
   <div class="toolbar">
     <button class="tool on" data-mode="sel" title="Selecionar e mover">
       <svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 1l10 6-4.2 1.1L11 13l-1.8.9-2.2-4.8L3 12z"/></svg>Selecionar <kbd>V</kbd></button>
-    <button class="tool" data-mode="sapata" title="Clique na planta para posicionar sapatas">
+    <button class="tool" data-mode="sapata" data-so="sapata" title="Clique na planta para posicionar sapatas">
       <svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Sapata <kbd>S</kbd></button>
-    <button class="tool" data-mode="estaca" title="Clique na planta para posicionar estacas">
+    <button class="tool" data-mode="estaca" data-so="estaca" title="Clique na planta para posicionar estacas">
       <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Estaca <kbd>E</kbd></button>
-    <button class="tool" data-mode="radier" title="Clique os vértices do radier; feche no primeiro ponto ou com Enter">
+    <button class="tool" data-mode="radier" data-so="radier" title="Clique os vértices do radier; feche no primeiro ponto ou com Enter">
       <svg viewBox="0 0 16 16"><path d="M2 4l7-2 5 4-1 7-9 1z" fill="currentColor" fill-opacity=".25" stroke="currentColor"/></svg>Radier <kbd>R</kbd></button>
-    <button class="tool" data-mode="pilar" title="Clique dentro de um radier para pôr um pilar">
+    <button class="tool" data-mode="pilar" data-so="radier" title="Clique dentro de um radier para pôr um pilar">
       <svg viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="6" fill="currentColor"/></svg>Pilar <kbd>P</kbd></button>
     <div class="vsep"></div>
     <label class="chk"><input type="checkbox" id="snapGrid" checked> grade</label>
@@ -445,21 +447,21 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
   </div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
-    <div class="empty" id="empty">Clique em <b>Sapata</b>, <b>Estaca</b> ou <b>Radier</b> e depois na planta,<br>abra um DXF ou cole coordenadas.</div>
+    <div class="empty" id="empty"><span>Clique em <span id="emptyTipos"><b>Sapata</b>, <b>Estaca</b> ou <b>Radier</b></span> e depois na planta,<br>abra um DXF ou cole coordenadas.</span></div>
     <div class="legend">
-      <div><span class="swatch" style="background:rgba(21,102,209,.35);border:1px solid var(--accent)"></span>Sapata</div>
-      <div><span class="swatch" style="background:var(--estaca-lt);border:1px solid var(--estaca);border-radius:50%"></span>Estaca</div>
-      <div><span class="swatch" style="background:rgba(178,106,0,.18);border:1px solid var(--warn)"></span>Radier</div>
+      <div data-so="sapata"><span class="swatch" style="background:rgba(21,102,209,.35);border:1px solid var(--accent)"></span>Sapata</div>
+      <div data-so="estaca"><span class="swatch" style="background:var(--estaca-lt);border:1px solid var(--estaca);border-radius:50%"></span>Estaca</div>
+      <div data-so="radier"><span class="swatch" style="background:rgba(178,106,0,.18);border:1px solid var(--warn)"></span>Radier</div>
       <div><span class="swatch" style="border:1px dashed #8a4fd0"></span>Domínio sugerido</div>
     </div>
     <div class="status" id="status"><span>X <b id="stX">–</b></span><span>Y <b id="stY">–</b></span><span>local <b id="stL">–</b></span><span id="stSnap"></span><span style="flex:1"></span><span id="stSel"></span></div>
   </div>
-  <div class="resizer" id="resizer"></div>
-  <div class="tablewrap" id="tablewrap">
-    <div class="tbar"><span class="cnt" id="tCount"></span><input id="tFilter" placeholder="filtrar por nome ou grupo"><span class="note" style="margin:0">Coordenadas globais em m. Cota = z do plano (sapata) ou z do topo (estaca).</span></div>
+  <div class="resizer" id="resizer" data-so="sapata estaca"></div>
+  <div class="tablewrap" id="tablewrap" data-so="sapata estaca">
+    <div class="tbar"><span class="cnt" id="tCount"></span><input id="tFilter" placeholder="filtrar por nome ou grupo"><span class="note" style="margin:0">Coordenadas globais em m. Cota = <span data-so="sapata">z do plano (sapata)</span><span data-so="mistura"> ou </span><span data-so="estaca">z do topo (estaca)</span>.</span></div>
     <table class="el"><thead><tr>
-      <th></th><th>Nome</th><th>Tipo</th><th>X (m)</th><th>Y (m)</th><th>Cota z (m)</th>
-      <th>L / D (m)</th><th>W / comp. (m)</th><th>d (m)</th><th>Rot. (°)</th><th>Carga (kN)</th><th>Grupo</th><th></th>
+      <th></th><th>Nome</th><th data-so="mistura">Tipo</th><th>X (m)</th><th>Y (m)</th><th>Cota z (m)</th>
+      <th><span data-so="sapata">L</span><span data-so="mistura"> / </span><span data-so="estaca">D</span> (m)</th><th><span data-so="sapata">W</span><span data-so="mistura"> / </span><span data-so="estaca">comp.</span> (m)</th><th data-so="sapata">d (m)</th><th data-so="sapata">Rot. (°)</th><th data-so="avulsa">Carga (kN)</th><th data-so="avulsa">Grupo</th><th></th>
     </tr></thead><tbody id="tbody"></tbody></table>
   </div>
   <section id="res" hidden aria-label="Resultados do PLAXIS 3D"></section>
@@ -475,6 +477,26 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
    ===================================================================== */
 
 const LOCAL = window.__LOCAL__ || null, MODELADOR = LOCAL ? window.__MODELADOR__ || "estacas" : "";
+/* cada app mostra só a sua fundação; sem app (página aberta direto), aparecem todas. data-so no HTML diz a quem cada parte serve */
+const TIPOS = { estacas: ["estaca"], sapatas: ["sapata"], radier: ["radier"], "radier-estaqueado": ["radier", "estaca"] }[LOCAL && window.__MODELADOR__] || ["sapata", "estaca", "radier"];
+const TITULOS = { estacas: "Estacas", sapatas: "Sapatas", radier: "Radier", "radier-estaqueado": "Radier estaqueado" };
+const tem = t => TIPOS.includes(t);
+const VALE = { sapata: tem("sapata"), estaca: tem("estaca"), radier: tem("radier"), mistura: tem("sapata") && tem("estaca"), unica: tem("sapata") !== tem("estaca"),
+  avulsa: tem("sapata") || !tem("radier"), bloco: tem("estaca") && (tem("sapata") || !tem("radier")) };   // avulsa: carga e grupo próprios; sob o radier, a carga entra por ele
+const vale = l => l.split(" ").some(k => VALE[k]);
+document.querySelectorAll("[data-so]").forEach(e => { if (!vale(e.dataset.so)) e.tagName === "OPTION" ? e.remove() : e.classList.add("fora"); });
+if (TIPOS.length < 3) {
+  const plural = { sapata: "sapatas", estaca: "estacas", radier: "radier" }, lista = TIPOS.map(t => plural[t]).join(" e ");
+  document.title = TITULOS[window.__MODELADOR__] + " → PLAXIS 3D"; document.getElementById("titulo").textContent = document.title;
+  document.getElementById("subTipos").textContent = lista[0].toUpperCase() + lista.slice(1);
+  document.getElementById("emptyTipos").innerHTML = TIPOS.map(t => `<b>${t[0].toUpperCase() + t.slice(1)}</b>`).join(" ou ");
+  document.querySelectorAll(".nomeTipo").forEach(e => { e.textContent = tem("sapata") ? "sapatas" : "estacas"; });
+  if (!VALE.avulsa) document.getElementById("tFilter").placeholder = "filtrar por nome";
+  const cola = document.getElementById("pasteTxt");
+  if (VALE.unica) cola.placeholder = tem("estaca") ? "nome\tx\ty\tD\tcomp\nE1\t612350,00\t7801240,00\t0,4\t12" : "nome\tx\ty\tL\tW\nS1\t612345,20\t7801234,50\t2,0\t1,5";
+  if (VALE.unica) document.querySelector('#tabs [data-t="el"]').textContent = tem("sapata") ? "Sapatas" : "Estacas";
+  if (tem("radier")) document.getElementById("tabs").prepend(document.querySelector('#tabs [data-t="rad"]'));
+}
 const $ = id => document.getElementById(id);
 const fmt = (v, n = 3) => (v === null || v === undefined || !isFinite(v)) ? "" : (+v.toFixed(n)).toString();
 const num = s => { if (s === null || s === undefined) return NaN; s = String(s).trim().replace(/\s/g, ""); if (s === "") return NaN; if (s.includes(",") && !s.includes(".")) s = s.replace(",", "."); else if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", "."); return parseFloat(s); };
@@ -576,7 +598,7 @@ function renderRadiers() {
     <div class="grid3">${CAMPOS_RAD.map(([k, l, d]) => `<label class="f" title="${d}">${l}<input inputmode="decimal" data-k="${k}" id="rad${i}_${k}" value="${r[k] ?? ""}"></label>`).join("")}</div>
     <label class="chk"><input type="checkbox" data-k="escavar"${r.escavar ? " checked" : ""}> escavar o solo acima da base</label>
     <label class="chk"><input type="checkbox" data-k="interface"${r.interface ? " checked" : ""}> interface entre o solo e a placa</label>
-    <label class="f" style="margin-top:8px" title="Só vale quando há estacas sob o radier">Ligação com as estacas<select data-k="lig" id="rad${i}_lig">${LIGACOES.map(([v, l]) => `<option value="${v}"${r.lig === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+    ${!tem("estaca") ? "" : `<label class="f" style="margin-top:8px" title="Só vale quando há estacas sob o radier">Ligação com as estacas<select data-k="lig" id="rad${i}_lig">${LIGACOES.map(([v, l]) => `<option value="${v}"${r.lig === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`}
     <div class="grid2" style="margin-top:8px"><label class="f">Vértices: x; y<textarea data-k="pts" id="rad${i}_pts" spellcheck="false">${r.pts.map(p => fmt(p[0]) + "; " + fmt(p[1])).join("\n")}</textarea></label>
     <label class="f">Pilares: nome; x; y; N (kN)<textarea data-k="pilares" id="rad${i}_pilares" spellcheck="false" placeholder="P1; 2,0; 2,0; 900">${r.pilares.map(p => [esc(p.nome), fmt(p.x), fmt(p.y), fmt(p.N)].join("; ")).join("\n")}</textarea></label></div>
     <p class="note">Área <b>${fmt(areaPoli(r.pts), 2)} m²</b> · carga <b>${fmt(cargaRadier(r), 0)} kN</b> · média <b>${fmt(cargaRadier(r) / areaPoli(r.pts), 1)} kPa</b>, sem o peso próprio</p></div>`).join("")
@@ -650,6 +672,8 @@ function conferirRadiers() {
   if (MODELADOR === "radier-estaqueado") {
     if (!S.radiers.length) W.push("Falta o radier: crie o contorno na aba Radier.");
     for (const r of S.radiers) if (!S.elementos.some(e => e.tipo === "estaca" && noRadier(e.x, e.y, r))) W.push(`Radier ${r.nome}: nenhuma estaca embaixo.`);
+    const solta = S.elementos.filter(e => e.tipo === "estaca" && !S.radiers.some(r => noRadier(e.x, e.y, r))).map(e => e.nome);
+    if (S.radiers.length && solta.length) W.push(`Estaca fora do radier fica de fora do modelo: ${solta.slice(0, 8).join(", ")}${solta.length > 8 ? "…" : ""}.`);
   }
   if (new Set(nomes).size < nomes.length) W.push("Há radiers com o mesmo nome.");
   for (const r of S.radiers) {
@@ -698,7 +722,7 @@ function dominioSugerido() {
 
 /* ---------------- conferências ---------------- */
 function conferencias() {
-  const W = [], els = S.elementos;
+  const W = deFora ? [deFora] : [], els = S.elementos;
   const nomes = {};
   for (const e of els) { const k = (e.nome || "").trim(); if (!k) W.push(`Elemento sem nome (${e.tipo} em ${fmt(e.x, 2)}; ${fmt(e.y, 2)}).`); nomes[k] = (nomes[k] || 0) + 1; }
   for (const k in nomes) if (k && nomes[k] > 1) W.push(`Nome repetido: “${k}” aparece ${nomes[k]} vezes.`);
@@ -732,7 +756,7 @@ function conferencias() {
   }
   if (nEsp > 8) W.push(`… mais ${nEsp - 8} pares de estacas próximas.`);
   // sob um radier, a carga entra pelo radier; só o app de estacas ignora o radier e usa a carga de cada estaca
-  const z0 = est.filter(e => !(e.carga > 0) && (MODELADOR === "estacas" || !S.radiers.some(r => noRadier(e.x, e.y, r)))).length;
+  const z0 = MODELADOR === "radier-estaqueado" ? 0 : est.filter(e => !(e.carga > 0) && (MODELADOR === "estacas" || !S.radiers.some(r => noRadier(e.x, e.y, r)))).length;
   if (z0) W.push(`${z0} estaca(s) sem carga: o modelador usa 500 kN em cada uma; dentro de um bloco com alguma carga, vale só a soma das informadas.`);
   return vazio() ? W : W.concat(conferirRadiers(), conferirSolo(est));
 }
@@ -759,7 +783,7 @@ const MODELOS_SOLO = {
   LE: { nome: "Linear Elastic", campos: ["E", "nu"] }
 };
 const DRENAGENS = { D: "Drenado", UA: "Não drenado A" };
-const GERAIS = ["espessura", "gamma_unsat", "gamma_sat"], DA_ESTACA = ["qs", "qb"];
+const GERAIS = ["espessura", "gamma_unsat", "gamma_sat"], DA_ESTACA = tem("estaca") ? ["qs", "qb"] : [];
 // campo: [rótulo, explicação, valor inicial]
 const CAMPOS = {
   espessura: ["Espessura (m)", "Espessura da camada"], gamma_unsat: ["γ natural (kN/m³)", "Peso específico acima do nível d'água"], gamma_sat: ["γ saturado (kN/m³)", "Peso específico abaixo do nível d'água"],
@@ -901,16 +925,17 @@ function contrato() {
     app: { padroes: S.padroes, origem: S.origem, dominio: S.dominio }
   };
 }
+let deFora = "";     // aviso do último arquivo aberto, nas conferências
 function carregarContrato(obj) {
   if (!obj || obj.formato !== "locacao-fundacoes-plaxis3d") throw new Error("JSON não é um contrato de locação (campo formato).");
   const og = obj.origem_global || { x: 0, y: 0 };
   const els = [];
   for (const s of obj.sapatas || []) els.push(ensureFields({ id: uid(), tipo: "sapata", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, L: s.L, W: s.W, d: s.d, cz: s.cz, rot: s.rot_graus || 0, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
   for (const s of obj.estacas || []) els.push(ensureFields({ id: uid(), tipo: "estaca", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, D: s.D, comp: s.comprimento, ztopo: s.z_topo, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
-  const D = RADIER_PADRAO, rads = (obj.radiers || []).map((q, i) => ({ id: uid(), fonte: "json", nome: q.nome || "R" + (i + 1), pts: q.contorno.map(([x, y]) => [x + og.x, y + og.y]), z: q.z ?? D.z, d: q.d ?? D.d, fck: q.fck_MPa ?? D.fck, E: q.E ?? null, nu: q.nu ?? D.nu, gamma: q.gamma ?? D.gamma, q: q.q_kPa ?? D.q,
+  const D = RADIER_PADRAO, rads = (tem("radier") && obj.radiers || []).map((q, i) => ({ id: uid(), fonte: "json", nome: q.nome || "R" + (i + 1), pts: q.contorno.map(([x, y]) => [x + og.x, y + og.y]), z: q.z ?? D.z, d: q.d ?? D.d, fck: q.fck_MPa ?? D.fck, E: q.E ?? null, nu: q.nu ?? D.nu, gamma: q.gamma ?? D.gamma, q: q.q_kPa ?? D.q,
     interface: !!q.interface, escavar: !!q.escavar, lig: q.ligacao_estacas || D.lig, pilares: (q.pilares || []).map((p, j) => ({ nome: p.nome || "P" + (j + 1), x: p.x + og.x, y: p.y + og.y, N: p.N_kN ?? 0 })) }));
   pushHist();
-  S.elementos = els; S.radiers = rads;
+  S.elementos = els.filter(e => tem(e.tipo)); S.radiers = rads;
   if (obj.app) { if (obj.app.padroes) S.padroes = obj.app.padroes; if (obj.app.origem) S.origem = obj.app.origem; if (obj.app.dominio) S.dominio = obj.app.dominio; }
   if (obj.projeto && obj.projeto.nome) S.projeto.nome = obj.projeto.nome;
   // arquivo sem solo: limpa, para não misturar o solo de outra obra
@@ -918,7 +943,10 @@ function carregarContrato(obj) {
   const mr = obj.modelo_radier || {}, mo = { ...mr, ...(obj.modelo_estacas || {}) }, P = MODELO_PADRAO;
   S.modelo = { fck: mo.fck_MPa ?? P.fck, bloco_esp: mo.bloco_espessura ?? P.bloco_esp, bloco_folga: mo.bloco_folga ?? P.bloco_folga, fator: mo.fator_carga ?? P.fator, passos: mo.passos ?? P.passos, malha: mo.malha ?? P.malha, refino: mr.refino ?? P.refino };
   sel.clear(); loadDefaultsUI(); renderSolo(); renderRadiers(); refreshAll(); fit();
-  return els.length + rads.length;
+  const conta = [["sapata", els.filter(e => e.tipo === "sapata").length], ["estaca", els.filter(e => e.tipo === "estaca").length], ["radier", (obj.radiers || []).length]].filter(([k, n]) => n && !tem(k));
+  deFora = conta.length ? `Ficaram de fora, por serem de outro app: ${conta.map(([k, n]) => `${n} ${k}(s)`).join(", ")}. O arquivo aberto não muda; ao baixar o JSON daqui, vai só o que está na tela.` : "";
+  renderExport(); if (deFora) setTimeout(() => toast(deFora));
+  return S.elementos.length + rads.length;
 }
 
 /* =====================================================================
@@ -1088,7 +1116,9 @@ function flattenDXF(raw, unit) {
 
 const ACI = { 1: "#d62728", 2: "#c9a400", 3: "#2ca02c", 4: "#17a3b8", 5: "#1f4fd6", 6: "#b02ab0", 7: "#3b4252", 8: "#808080", 9: "#a0a0a0" };
 const ROLE_NAMES = { fundo: "só desenho", estacas: "Estacas (círculos)", sapatas: "Sapatas (retângulos)", radiers: "Radiers (contornos)", pilares: "Pilares do radier", pontos: "Pontos (blocos)", rotulos: "Rótulos (textos)", oculto: "ocultar" };
-function guessRole(name) {
+for (const [k, t] of [["estacas", "estaca"], ["sapatas", "sapata"], ["radiers", "radier"], ["pilares", "radier"], ["pontos", "sapata estaca"], ["rotulos", "sapata estaca"]]) if (!vale(t)) delete ROLE_NAMES[k];
+function guessRole(name) { const r = papelPeloNome(name); return ROLE_NAMES[r] ? r : "fundo"; }
+function papelPeloNome(name) {
   const n = name.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/ESTAC|PILE|STAKE/.test(n)) return "estacas";
   if (/SAPAT|FOOT/.test(n)) return "sapatas";
@@ -1229,7 +1259,7 @@ function detectar() {
   sel = new Set(novos.map(e => e.id));
   renderRadiers(); refreshAll();
   const ns = novos.filter(e => e.tipo === "sapata").length, ne = novos.length - ns;
-  $("dxfResult").innerHTML = `<b>${ns}</b> sapatas e <b>${ne}</b> estacas detectadas` + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : rads.length ? "" : " Confira os papéis das camadas e a unidade.")
+  $("dxfResult").innerHTML = [[ns, "sapata"], [ne, "estaca"]].filter(([, t]) => tem(t)).map(([n, t]) => `<b>${n}</b> ${t}s`).join(" e ") + (VALE.sapata || VALE.estaca ? " detectadas" : "") + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : rads.length ? "" : " Confira os papéis das camadas e a unidade.")
     + (rads.length ? `<br><b>${rads.length}</b> radier(s) com <b>${np}</b> pilar(es) de ${fmt(Np)} kN cada: confira as cargas na aba Radier.` : "")
     + (centros.length > np ? `<br>${centros.length - np} pilar(es) fora de radier foram ignorados.` : "");
   toast(`${novos.length + rads.length} elementos detectados no DXF`);
@@ -1368,7 +1398,7 @@ function drawEl(e, isSel, isHov, lbl) {
   if (lbl && (S.elementos.length < 800 || view.scale > 25)) {
     ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily; ctx.fillStyle = "#14233b";
     const off = (e.tipo === "sapata" ? 0 : Math.max(3, e.D / 2 * view.scale)) + 3;
-    ctx.fillText(e.nome, sx + off, sy - off);
+    ctx.fillText(e.nome, sx + off, S.radiers.length ? sy + off + 9 : sy - off);     // com radier, em cima fica o nome do pilar
   }
 }
 
@@ -1477,10 +1507,10 @@ window.addEventListener("keydown", ev => {
   if (poli && k === "enter") { ev.preventDefault(); return fecharPoli(); }
   if (poli && k === "backspace") { ev.preventDefault(); poli.pop(); if (!poli.length) poli = null; draw(); return; }
   if (k === "v" || k === "escape") { setMode("sel"); if (k === "escape") { sel.clear(); refreshAll(); } return; }
-  if (k === "s") return setMode("sapata");
-  if (k === "e") return setMode("estaca");
-  if (k === "r") return setMode("radier");
-  if (k === "p") return setMode("pilar");
+  if (k === "s" && tem("sapata")) return setMode("sapata");
+  if (k === "e" && tem("estaca")) return setMode("estaca");
+  if (k === "r" && tem("radier")) return setMode("radier");
+  if (k === "p" && tem("radier")) return setMode("pilar");
   if (k === "f") return fit();
   if (k === "delete" || k === "backspace") { delSel(); ev.preventDefault(); return; }
   const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] };
@@ -1516,16 +1546,16 @@ function renderTable() {
     const cor = e.tipo === "sapata" ? "rgb(21,102,209)" : "#0e7a5a";
     let h = `<tr data-id="${e.id}" class="${sel.has(e.id) ? "sel" : ""}"><td><span class="tag" style="background:${cor}"></span></td>`;
     h += `<td class="nm"><input data-f="nome" value="${esc(e.nome)}"></td>`;
-    h += `<td><select data-f="tipo"><option value="sapata"${e.tipo === "sapata" ? " selected" : ""}>sapata</option><option value="estaca"${e.tipo === "estaca" ? " selected" : ""}>estaca</option></select></td>`;
+    if (VALE.mistura) h += `<td><select data-f="tipo"><option value="sapata"${e.tipo === "sapata" ? " selected" : ""}>sapata</option><option value="estaca"${e.tipo === "estaca" ? " selected" : ""}>estaca</option></select></td>`;
     h += `<td><input data-f="x" value="${fmt(e.x, 3)}"></td><td><input data-f="y" value="${fmt(e.y, 3)}"></td>`;
-    for (const c of COLS) { const v = c.get(e); h += `<td><input data-f="${c.k}" value="${v === null ? "" : fmt(v, 3)}"${c.only && c.only !== e.tipo ? " disabled" : ""}></td>`; }
-    h += `<td><input data-f="grupo" value="${esc(e.grupo || "")}" style="font-family:var(--sans)"></td><td><button class="xbtn" data-del="1" title="Apagar">×</button></td></tr>`;
+    for (const c of COLS) if (c.k === "carga" ? VALE.avulsa : !c.only || tem(c.only)) { const v = c.get(e); h += `<td><input data-f="${c.k}" value="${v === null ? "" : fmt(v, 3)}"${c.only && c.only !== e.tipo ? " disabled" : ""}></td>`; }
+    h += `${VALE.avulsa ? `<td><input data-f="grupo" value="${esc(e.grupo || "")}" style="font-family:var(--sans)"></td>` : ""}<td><button class="xbtn" data-del="1" title="Apagar">×</button></td></tr>`;
     rows.push(h);
   }
   $("tbody").innerHTML = rows.join("") + (list.length > MAX ? `<tr><td colspan="13" class="note" style="padding:8px">Mostrando ${MAX} de ${list.length}; use o filtro.</td></tr>` : "");
   const ns = S.elementos.filter(e => e.tipo === "sapata").length, ne = S.elementos.length - ns;
   $("tCount").textContent = `${S.elementos.length} elementos` + (sel.size ? ` · ${sel.size} selecionados` : "");
-  $("pillCount").textContent = `${ns} sapata${ns === 1 ? "" : "s"} · ${ne} estaca${ne === 1 ? "" : "s"} · ${S.radiers.length} radier${S.radiers.length === 1 ? "" : "s"}`;
+  $("pillCount").textContent = [[ns, "sapata"], [ne, "estaca"], [S.radiers.length, "radier"]].filter(([, t]) => tem(t)).map(([n, t]) => `${n} ${t}${n === 1 ? "" : "s"}`).join(" · ");
 }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
 $("tbody").addEventListener("change", ev => {
@@ -1591,6 +1621,7 @@ function importarColado(txt) {
     let tipo = tipoPad;
     if (map.tipo !== undefined) { const t = (c[map.tipo] || "").toLowerCase().trim(); if (t.startsWith("e") || t.startsWith("p")) tipo = "estaca"; else if (t.startsWith("s")) tipo = "sapata"; }
     else if (isFinite(g("D")) || isFinite(g("comp"))) tipo = (isFinite(g("L")) ? tipoPad : "estaca");
+    if (!tem(tipo)) { erros.push(`linha ${li + 1}: ${tipo} não entra neste app`); continue; }
     const extra = { fonte: "tabela" };
     if (map.nome !== undefined && c[map.nome]) extra.nome = c[map.nome];
     if (tipo === "sapata") { extra.L = g("L"); extra.W = g("W"); if (isFinite(extra.L) && !isFinite(extra.W)) extra.W = extra.L; extra.d = g("d"); extra.cz = isFinite(g("cz")) ? g("cz") : (isFinite(g("Df")) ? -g("Df") : NaN); extra.rot = g("rot"); }
@@ -1613,14 +1644,16 @@ $("pasteGo").onclick = () => {
   if (r.n) toast(r.n + " elementos importados");
 };
 $("pasteExample").onclick = () => {
-  $("pasteTxt").value = ["nome\ttipo\tx\ty\tL\tW\td\tDf\tD\tcomp\tztopo\tcarga\tgrupo",
-    "S1\tsapata\t612340,00\t7801230,00\t2,0\t1,6\t0,6\t1,5\t\t\t\t850\t",
-    "S2\tsapata\t612346,50\t7801230,00\t2,2\t2,2\t0,6\t1,5\t\t\t\t1100\t",
-    "S3\tsapata\t612353,00\t7801230,00\t2,0\t1,6\t0,6\t1,5\t\t\t\t850\t",
-    "E1\testaca\t612339,40\t7801237,40\t\t\t\t\t0,5\t14\t-1,2\t600\tB4",
-    "E2\testaca\t612340,60\t7801237,40\t\t\t\t\t0,5\t14\t-1,2\t600\tB4",
-    "E3\testaca\t612339,40\t7801238,60\t\t\t\t\t0,5\t14\t-1,2\t600\tB4",
-    "E4\testaca\t612340,60\t7801238,60\t\t\t\t\t0,5\t14\t-1,2\t600\tB4"].join("\n");
+  const cab = "nome tipo x y L W d Df D comp ztopo carga grupo".split(" "), linhas = [
+    ["S1", "sapata", "612340,00", "7801230,00", "2,0", "1,6", "0,6", "1,5", "", "", "", "850", ""],
+    ["S2", "sapata", "612346,50", "7801230,00", "2,2", "2,2", "0,6", "1,5", "", "", "", "1100", ""],
+    ["S3", "sapata", "612353,00", "7801230,00", "2,0", "1,6", "0,6", "1,5", "", "", "", "850", ""],
+    ["E1", "estaca", "612339,40", "7801237,40", "", "", "", "", "0,5", "14", "-1,2", "600", "B4"],
+    ["E2", "estaca", "612340,60", "7801237,40", "", "", "", "", "0,5", "14", "-1,2", "600", "B4"],
+    ["E3", "estaca", "612339,40", "7801238,60", "", "", "", "", "0,5", "14", "-1,2", "600", "B4"],
+    ["E4", "estaca", "612340,60", "7801238,60", "", "", "", "", "0,5", "14", "-1,2", "600", "B4"]];
+  const serve = k => (k !== "tipo" || VALE.mistura) && (!["L", "W", "d", "Df"].includes(k) || tem("sapata")) && (!["D", "comp", "ztopo"].includes(k) || tem("estaca")) && (!["carga", "grupo"].includes(k) || VALE.avulsa);
+  $("pasteTxt").value = [cab, ...linhas.filter(l => tem(l[1]))].map(l => l.filter((_, i) => serve(cab[i])).join("\t")).join("\n");
 };
 $("copyTable").onclick = () => copyText(tabelaTSV(), "Tabela copiada (cole no Excel)");
 function tabelaTSV() {
@@ -1791,7 +1824,7 @@ $("expCsv").onclick = () => {
 $("impJson").onclick = () => $("fileJson").click();
 $("fileJson").onchange = ev => { lerJson(ev.target.files[0]); ev.target.value = ""; };
 function lerJson(f) { if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const n = carregarContrato(JSON.parse(rd.result)); toast(n + " elementos carregados"); } catch (err) { toast(err.message); } }; rd.readAsText(f); }
-$("clearAll").onclick = () => { if (vazio() && !dxf) return; pushHist(); S.elementos = []; S.radiers = []; poli = null; renderRadiers(); sel.clear(); dxf = null; $("dxfInfo").style.display = "none"; $("dxfLayersSec").style.display = "none"; refreshAll(); toast("Elementos e desenho limpos; o solo foi mantido (Ctrl+Z desfaz os elementos)."); };
+$("clearAll").onclick = () => { if (vazio() && !dxf) return; pushHist(); deFora = ""; S.elementos = []; S.radiers = []; poli = null; renderRadiers(); sel.clear(); dxf = null; $("dxfInfo").style.display = "none"; $("dxfLayersSec").style.display = "none"; refreshAll(); toast("Elementos e desenho limpos; o solo foi mantido (Ctrl+Z desfaz os elementos)."); };
 function copyText(t, msg) {
   const ok = () => toast(msg);
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => fallback());
@@ -1815,7 +1848,7 @@ $("gridStep").onchange = () => draw();
 // salvar no navegador (conveniência; o arquivo JSON é a fonte segura)
 let saveT = 0;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("locacao-plaxis3d-v1", JSON.stringify({ e: S.elementos, r: S.radiers, p: S.padroes, o: S.origem, d: S.dominio, s: S.solo, m: S.modelo, n: S.projeto.nome })); } catch (e) { } }, 400); }
-function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields); if (Array.isArray(o.r)) S.radiers = o.r; if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; if (o.s) S.solo = o.s; if (o.n) S.projeto.nome = o.n; if (o.m) Object.assign(S.modelo, o.m); for (const e of [...S.elementos, ...S.radiers]) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
+function load() { try { const s = localStorage.getItem("locacao-plaxis3d-v1"); if (!s) return; const o = JSON.parse(s); if (Array.isArray(o.e)) S.elementos = o.e.map(ensureFields).filter(e => tem(e.tipo)); if (Array.isArray(o.r) && tem("radier")) S.radiers = o.r; if (o.p) S.padroes = Object.assign(S.padroes, o.p); if (o.o) S.origem = o.o; if (o.d) S.dominio = o.d; if (o.s) S.solo = o.s; if (o.n) S.projeto.nome = o.n; if (o.m) Object.assign(S.modelo, o.m); for (const e of [...S.elementos, ...S.radiers]) { const m = /^u(\d+)$/.exec(e.id); if (m) uidSeq = Math.max(uidSeq, +m[1] + 1); else e.id = uid(); } } catch (e) { } }
 
 window.addEventListener("resize", resize);
 /* =====================================================================
@@ -1994,6 +2027,7 @@ if (LOCAL) {
   $("plxCasos").onchange = e => { const id = e.target.value; if (id && !acompanhando) pedir("/api/caso?id=" + encodeURIComponent(id)).then(mostrarResultado, falha); };
 }
 
+if (TIPOS[0] === "radier") showTab("rad");
 load(); loadDefaultsUI(); renderSolo(); renderRadiers(); renderTable(); renderExport();
 resize(); fit();
 window.__app = { S, contrato, importarColado, abrirArquivo, detectar, get dxf() { return dxf; }, parseDXF, carregarContrato, setMode, view, toW, toScr };

@@ -113,7 +113,7 @@ async def main():
         checar(await pg.input_value("#cam1_qb") == "2500", "desfazer volta o solo")
         checar(await pg.locator("#semLocal").is_visible() is False and await pg.evaluate("document.getElementById('comLocal').hidden"), "sem servidor local, sem botão de rodar")
         await pg.click(".cam[data-i='1'] button[data-a=sobe]")
-        checar(await pg.input_value("#cam0_nome") == "Areia compacta", "reordenar camadas")
+        checar(await pg.input_value("#cam0_nome") == "Areia compacta (exemplo)", "reordenar camadas")
         await pg.click("#btnUndo")
         checar(await pg.locator("#perfil svg").count() == 1, "perfil desenhado")
         await pg.screenshot(path=os.path.join(RAIZ, "tests", "smoke_solo.png"))
