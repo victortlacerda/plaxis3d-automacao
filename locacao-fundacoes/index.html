@@ -242,7 +242,7 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
       <h3>Pilares por clique</h3>
       <div class="grid2">
         <label class="f">Carga N de cada pilar novo (kN)<input inputmode="decimal" id="pilN" value="1000"></label>
-        <label class="f">Refino da malha no radier (0 a 1)<input inputmode="decimal" id="mod_refino"></label>
+        <label class="f">Refino da malha no radier (0,03125 a 1)<input inputmode="decimal" id="mod_refino"></label>
         <label class="f" title="Só nas áreas dos pilares com seção. Vazio = automático: elemento de 1/3 do menor lado do pilar">Refino sob os pilares<input inputmode="decimal" id="mod_refino_pil" placeholder="vazio = automático"></label>
         <label class="f">Lado a, em x (m)<input inputmode="decimal" id="pilA" placeholder="vazio = ponto"></label>
         <label class="f">Lado b, em y (m)<input inputmode="decimal" id="pilB" placeholder="vazio = ponto"></label>
@@ -1819,7 +1819,7 @@ for (const k in MODELO_PADRAO) $("mod_" + k).addEventListener("change", () => {
   pushHist(); const el = $("mod_" + k);
   if (k === "malha") S.modelo.malha = el.value;
   else if (k === "refino_pil" && !el.value.trim()) S.modelo[k] = null;
-  else { let v = num(el.value); const ok = isFinite(v) && (k === "bloco_folga" ? v >= 0 : k === "fck" ? v >= 10 && v <= 50 : k.startsWith("refino") ? v > 0 && v <= 1 : v > 0); if (k === "passos" && ok) v = Math.max(1, Math.round(v)); if (ok) S.modelo[k] = v; else toast(k === "fck" ? "fck entre 10 e 50 MPa." : "Valor inválido."); el.value = S.modelo[k] ?? ""; }
+  else { let v = num(el.value); const ok = isFinite(v) && (k === "bloco_folga" ? v >= 0 : k === "fck" ? v >= 10 && v <= 50 : k.startsWith("refino") ? v >= 0.03125 && v <= 1 : v > 0); if (k === "passos" && ok) v = Math.max(1, Math.round(v)); if (ok) S.modelo[k] = v; else toast(k === "fck" ? "fck entre 10 e 50 MPa." : k.startsWith("refino") ? "Refino entre 0,03125 (o menor que o PLAXIS aceita) e 1." : "Valor inválido."); el.value = S.modelo[k] ?? ""; }
   mudouSolo();
 });
 

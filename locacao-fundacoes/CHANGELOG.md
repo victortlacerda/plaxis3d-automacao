@@ -5,6 +5,7 @@
   DXF (retângulo dá os lados e o giro; círculo vira quadrado de mesma área).
 - Sem a seção, as conferências e a tela de resultado avisam que os picos de momento e cortante dependem da malha.
 - Refino próprio sob os pilares; em branco, automático. A tabela mostra os nós na seção de cada pilar e avisa quando a malha ali é grossa.
+- Refino só entre 0,03125 e 1: o PLAXIS 3D recusa fatores menores.
 
 ## 0.6.0 (2026-12-25)
 - Cada app mostra só a sua fundação, conforme o `window.__MODELADOR__` que o servidor injeta: `estacas`, `sapatas`, `radier`
