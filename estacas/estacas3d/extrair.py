@@ -18,7 +18,7 @@ import json
 import math
 import os
 
-from .api import ErroPlaxis, opcional, tentar, valor
+from .api import ErroPlaxis, conectar, opcional, tentar, valor
 
 DEC = ","
 
@@ -53,7 +53,6 @@ class Extrator:
         self.eco = eco
 
     def abrir_output(self):
-        from plxscripting.easy import new_server
         g_i = self.g_i
         fase_in = None
         for f in g_i.Phases:
@@ -63,8 +62,7 @@ class Extrator:
             except Exception:  # noqa: BLE001
                 pass
         fase_in = fase_in or g_i.Phases[-1]
-        porta = g_i.view(fase_in)
-        s_o, g_o = new_server(self.host, porta, password=self.senha)
+        s_o, g_o = conectar(g_i.view(fase_in), self.senha, self.host, "Output")
         self.g_o = g_o
         fase = None
         for f in g_o.Phases:

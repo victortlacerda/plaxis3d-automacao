@@ -132,6 +132,8 @@ class Trabalho:
             try:
                 s_i, g_i = api.conectar(porta, senha)
             except Exception as e:  # noqa: BLE001
+                if isinstance(e, api.ErroPlaxis):       # porta de outro programa: o motivo já vem pronto
+                    raise
                 raise api.ErroPlaxis(f"não conectei ao PLAXIS 3D na porta {porta}. Confira se o Input está aberto com o "
                                      f"servidor de scripts ativo e se a senha é a do 3D ({type(e).__name__}).") from None
             self.senha = senha
@@ -271,6 +273,11 @@ def criar_handler(trabalho, chave, porta):
                 senha = d.get("senha") or trabalho.senha
                 if not senha:
                     raise ValueError("digite a senha que o servidor de scripts vai usar")
+                donos = api.donos_da_porta(porta_valida(d))
+                if donos:
+                    raise ValueError(f"a porta {porta_valida(d)} já está em uso por "
+                                     + ", ".join(os.path.basename(x.replace("\\", "/")) for x in donos)
+                                     + "; informe outra porta livre, por exemplo 10010")
                 abrir_independente([exe, f"--AppServerPort={porta_valida(d)}", f"--AppServerPassword={senha}"])
                 trabalho.senha = str(senha)
                 return self._json({"ok": True})

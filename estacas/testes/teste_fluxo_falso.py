@@ -15,7 +15,9 @@ sys.path.insert(0, str(RAIZ))
 import plxscripting.easy as F  # noqa: E402
 import programa_estacas as P  # noqa: E402
 import resultados_estacas as R  # noqa: E402
-from estacas3d import entrada as E  # noqa: E402
+from estacas3d import api, entrada as E  # noqa: E402
+
+api.donos_da_porta = lambda p: ["C:\\Plaxis3DInput.exe" if p == 10000 else "C:\\Plaxis3DOutput.exe"]      # PLAXIS falso
 
 falhas = []
 

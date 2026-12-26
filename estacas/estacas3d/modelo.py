@@ -17,7 +17,7 @@ import json
 import os
 import time
 
-from .api import ErroPlaxis, achar, ativar, definir, lista, nome_de, opcional, tentar, valor
+from .api import ErroPlaxis, achar, ativar, conectar, definir, lista, nome_de, opcional, tentar, valor
 from .contrato_locacao import DRENAGENS, MODELOS_SOLO
 
 # campo do contrato -> atributo do material no Input (o 1º é o confirmado no PLAXIS 3D 2024.2, ver soiltest/docs)
@@ -234,9 +234,7 @@ class EstacasPlaxis3D:
             self.etapa(f"{len(pontos)} ponto(s) de curva no topo das estacas / centro dos blocos [validado]")
 
             def _curva():
-                from plxscripting.easy import new_server
-                porta = g.selectmeshpoints()
-                s_o, g_o = new_server(self.host, porta, password=self.senha)
+                s_o, g_o = conectar(g.selectmeshpoints(), self.senha, self.host, "Output")
                 for x, y, z, _ in pontos:
                     g_o.addcurvepoint("node", x, y, z)
                 g_o.update()
