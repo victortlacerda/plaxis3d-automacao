@@ -4,6 +4,7 @@
 - Cada app mostra só a sua fundação, conforme o `window.__MODELADOR__` que o servidor injeta: `estacas`, `sapatas`, `radier`
   ou `radier-estaqueado` (radier e estacas). Sem ele, a página aberta direto continua com todas.
 - Arquivo com elementos de outra fundação abre sem eles, com aviso nas conferências.
+- App de radier: o modo V move a vista, porque não há elementos para selecionar na planta.
 
 ## 0.5.0 (2026-12-22)
 - Radier estaqueado: ligação com as estacas na aba Radier; estacas sob o radier não pedem carga própria.

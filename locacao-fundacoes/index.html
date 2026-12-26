@@ -443,11 +443,11 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
     <button class="tool" id="btnFit" title="Enquadrar (F)">Enquadrar <kbd>F</kbd></button>
     <button class="tool" id="btnUndo" title="Desfazer (Ctrl+Z)">↶</button>
     <button class="tool" id="btnRedo" title="Refazer (Ctrl+Y)">↷</button>
-    <button class="tool" id="btnDel" title="Apagar seleção (Del)">Apagar</button>
+    <button class="tool" id="btnDel" data-so="sapata estaca" title="Apagar seleção (Del)">Apagar</button>
   </div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
-    <div class="empty" id="empty"><span>Clique em <span id="emptyTipos"><b>Sapata</b>, <b>Estaca</b> ou <b>Radier</b></span> e depois na planta,<br>abra um DXF ou cole coordenadas.</span></div>
+    <div class="empty" id="empty"><span>Clique em <span id="emptyTipos"><b>Sapata</b>, <b>Estaca</b> ou <b>Radier</b></span> e depois na planta,<br>abra um DXF ou <span data-so="sapata estaca">cole coordenadas</span><span id="emptyRad" class="fora">use a aba Radier</span>.</span></div>
     <div class="legend">
       <div data-so="sapata"><span class="swatch" style="background:rgba(21,102,209,.35);border:1px solid var(--accent)"></span>Sapata</div>
       <div data-so="estaca"><span class="swatch" style="background:var(--estaca-lt);border:1px solid var(--estaca);border-radius:50%"></span>Estaca</div>
@@ -491,6 +491,10 @@ if (TIPOS.length < 3) {
   document.getElementById("subTipos").textContent = lista[0].toUpperCase() + lista.slice(1);
   document.getElementById("emptyTipos").innerHTML = TIPOS.map(t => `<b>${t[0].toUpperCase() + t.slice(1)}</b>`).join(" ou ");
   document.querySelectorAll(".nomeTipo").forEach(e => { e.textContent = tem("sapata") ? "sapatas" : "estacas"; });
+  if (!vale("sapata estaca")) {      // radier e pilares não são selecionados na planta: o modo V só move a vista
+    document.getElementById("emptyRad").classList.remove("fora");
+    const b = document.querySelector('.tool[data-mode="sel"]'); b.title = "Arraste para mover a vista"; b.childNodes[2].textContent = "Mover vista ";
+  }
   if (!VALE.avulsa) document.getElementById("tFilter").placeholder = "filtrar por nome";
   const cola = document.getElementById("pasteTxt");
   if (VALE.unica) cola.placeholder = tem("estaca") ? "nome\tx\ty\tD\tcomp\nE1\t612350,00\t7801240,00\t0,4\t12" : "nome\tx\ty\tL\tW\nS1\t612345,20\t7801234,50\t2,0\t1,5";
@@ -1259,7 +1263,7 @@ function detectar() {
   sel = new Set(novos.map(e => e.id));
   renderRadiers(); refreshAll();
   const ns = novos.filter(e => e.tipo === "sapata").length, ne = novos.length - ns;
-  $("dxfResult").innerHTML = [[ns, "sapata"], [ne, "estaca"]].filter(([, t]) => tem(t)).map(([n, t]) => `<b>${n}</b> ${t}s`).join(" e ") + (VALE.sapata || VALE.estaca ? " detectadas" : "") + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : rads.length ? "" : " Confira os papéis das camadas e a unidade.")
+  $("dxfResult").innerHTML = (!vale("sapata estaca") ? (rads.length ? "" : "Nenhum contorno de radier detectado. Confira os papéis das camadas e a unidade.") : [[ns, "sapata"], [ne, "estaca"]].filter(([, t]) => tem(t)).map(([n, t]) => `<b>${n}</b> ${t}s`).join(" e ") + " detectadas" + (txts.length ? `; ${nomeados} nomeadas pelos rótulos.` : ".") + (novos.length ? " Ficaram selecionadas; confira as dimensões na tabela." : rads.length ? "" : " Confira os papéis das camadas e a unidade."))
     + (rads.length ? `<br><b>${rads.length}</b> radier(s) com <b>${np}</b> pilar(es) de ${fmt(Np)} kN cada: confira as cargas na aba Radier.` : "")
     + (centros.length > np ? `<br>${centros.length - np} pilar(es) fora de radier foram ignorados.` : "");
   toast(`${novos.length + rads.length} elementos detectados no DXF`);
@@ -1424,7 +1428,7 @@ function mousePos(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX
 cv.addEventListener("contextmenu", ev => ev.preventDefault());
 cv.addEventListener("mousedown", ev => {
   const [sx, sy] = mousePos(ev), [wx, wy] = toW(sx, sy);
-  if (ev.button === 1 || ev.button === 2 || spaceDown) { drag = { kind: "pan", sx, sy, cx: view.cx, cy: view.cy }; cv.style.cursor = "grabbing"; ev.preventDefault(); return; }
+  if (ev.button === 1 || ev.button === 2 || spaceDown || (ev.button === 0 && mode === "sel" && !vale("sapata estaca"))) { drag = { kind: "pan", sx, sy, cx: view.cx, cy: view.cy }; cv.style.cursor = "grabbing"; ev.preventDefault(); return; }
   if (ev.button !== 0) return;
   if (mode === "sapata" || mode === "estaca") {
     const [x, y] = snapped(wx, wy);
