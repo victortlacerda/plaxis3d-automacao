@@ -243,6 +243,7 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
       <div class="grid2">
         <label class="f">Carga N de cada pilar novo (kN)<input inputmode="decimal" id="pilN" value="1000"></label>
         <label class="f">Refino da malha no radier (0 a 1)<input inputmode="decimal" id="mod_refino"></label>
+        <label class="f" title="Só nas áreas dos pilares com seção. Vazio = igual ao do radier">Refino sob os pilares<input inputmode="decimal" id="mod_refino_pil" placeholder="vazio = o do radier"></label>
         <label class="f">Lado a, em x (m)<input inputmode="decimal" id="pilA" placeholder="vazio = ponto"></label>
         <label class="f">Lado b, em y (m)<input inputmode="decimal" id="pilB" placeholder="vazio = ponto"></label>
       </div>
@@ -522,7 +523,7 @@ const S = {
   dominio: { margem: null, profundidade: null },
   projeto: { nome: "Locação" },
   solo: { nivel_agua: null, camadas: [] },
-  modelo: { fck: 25, bloco_esp: 1, bloco_folga: 0.15, fator: 1, passos: 20, malha: "medium", refino: 0.5 }
+  modelo: { fck: 25, bloco_esp: 1, bloco_folga: 0.15, fator: 1, passos: 20, malha: "medium", refino: 0.5, refino_pil: null }
 };
 const MODELO_PADRAO = { ...S.modelo };
 let sel = new Set();
@@ -876,7 +877,7 @@ function conferirSolo(est) {
 function renderSolo() {
   $("soloNA").value = S.solo.nivel_agua ?? "";
   $("camadas").innerHTML = S.solo.camadas.map((c, i) => `<div class="cam" data-i="${i}" style="--c:${CORES_SOLO[i % CORES_SOLO.length]}"><div class="top"><input data-k="nome" id="cam${i}_nome" aria-label="Nome da camada" placeholder="Nome da camada" value="${esc(c.nome || "")}"><button data-a="sobe" title="Subir">↑</button><button data-a="desce" title="Descer">↓</button><button data-a="apaga" title="Apagar camada">×</button></div><div class="grid2" style="margin-bottom:6px"><label class="f">Modelo constitutivo<select id="cam${i}_modelo" data-k="modelo">${Object.entries(MODELOS_SOLO).map(([k, m]) => `<option value="${k}"${(c.modelo || "MC") === k ? " selected" : ""}>${m.nome}</option>`).join("")}</select></label><label class="f">Drenagem<select id="cam${i}_drenagem" data-k="drenagem">${Object.entries(DRENAGENS).map(([k, t]) => `<option value="${k}"${(c.drenagem || "D") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label></div><div class="grid3">${camposDe(c).map(k => `<label class="f" title="${esc(CAMPOS[k][1])}">${CAMPOS[k][0]}<input inputmode="decimal" id="cam${i}_${k}" data-k="${k}" class="${temNum(c[k]) ? "" : "falta"}" value="${temNum(c[k]) ? c[k] : ""}"></label>`).join("")}</div></div>`).join("");
-  for (const k in MODELO_PADRAO) $("mod_" + k).value = S.modelo[k];
+  for (const k in MODELO_PADRAO) $("mod_" + k).value = S.modelo[k] ?? "";
   renderPerfil();
 }
 function renderPerfil() {
@@ -940,7 +941,7 @@ function contrato() {
     ...(S.radiers.length ? {
       radiers: S.radiers.map(q => ({ nome: q.nome, contorno: q.pts.map(([x, y]) => [r(x - o.x0), r(y - o.y0)]), z: q.z, d: q.d, fck_MPa: q.fck, E: q.E, nu: q.nu, gamma: q.gamma, q_kPa: q.q,
         pilares: q.pilares.map(p => ({ nome: p.nome, x: r(p.x - o.x0), y: r(p.y - o.y0), N_kN: p.N, ...(p.a > 0 ? { a: p.a, b: p.b, rot_graus: p.rot || 0 } : {}) })), interface: q.interface, escavar: q.escavar, ligacao_estacas: q.lig })),
-      modelo_radier: { fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha, refino: S.modelo.refino }
+      modelo_radier: { fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha, refino: S.modelo.refino, ...(S.modelo.refino_pil ? { refino_pilares: S.modelo.refino_pil } : {}) }
     } : {}),
     modelo_estacas: { fck_MPa: S.modelo.fck, bloco_espessura: S.modelo.bloco_esp, bloco_folga: S.modelo.bloco_folga, fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha },
     app: { padroes: S.padroes, origem: S.origem, dominio: S.dominio }
@@ -962,7 +963,7 @@ function carregarContrato(obj) {
   // arquivo sem solo: limpa, para não misturar o solo de outra obra
   S.solo = obj.solo ? { nivel_agua: obj.solo.nivel_agua ?? null, camadas: (obj.solo.camadas || []).map(c => ({ ...c })) } : { nivel_agua: null, camadas: [] };
   const mr = obj.modelo_radier || {}, mo = { ...mr, ...(obj.modelo_estacas || {}) }, P = MODELO_PADRAO;
-  S.modelo = { fck: mo.fck_MPa ?? P.fck, bloco_esp: mo.bloco_espessura ?? P.bloco_esp, bloco_folga: mo.bloco_folga ?? P.bloco_folga, fator: mo.fator_carga ?? P.fator, passos: mo.passos ?? P.passos, malha: mo.malha ?? P.malha, refino: mr.refino ?? P.refino };
+  S.modelo = { fck: mo.fck_MPa ?? P.fck, bloco_esp: mo.bloco_espessura ?? P.bloco_esp, bloco_folga: mo.bloco_folga ?? P.bloco_folga, fator: mo.fator_carga ?? P.fator, passos: mo.passos ?? P.passos, malha: mo.malha ?? P.malha, refino: mr.refino ?? P.refino, refino_pil: mr.refino_pilares ?? null };
   sel.clear(); loadDefaultsUI(); renderSolo(); renderRadiers(); refreshAll(); fit();
   const conta = [["sapata", els.filter(e => e.tipo === "sapata").length], ["estaca", els.filter(e => e.tipo === "estaca").length], ["radier", (obj.radiers || []).length]].filter(([k, n]) => n && !tem(k));
   deFora = conta.length ? `Ficaram de fora, por serem de outro app: ${conta.map(([k, n]) => `${n} ${k}(s)`).join(", ")}. O arquivo aberto não muda; ao baixar o JSON daqui, vai só o que está na tela.` : "";
@@ -1817,7 +1818,8 @@ $("soloNA").addEventListener("change", () => { pushHist(); const v = num($("solo
 for (const k in MODELO_PADRAO) $("mod_" + k).addEventListener("change", () => {
   pushHist(); const el = $("mod_" + k);
   if (k === "malha") S.modelo.malha = el.value;
-  else { let v = num(el.value); const ok = isFinite(v) && (k === "bloco_folga" ? v >= 0 : k === "fck" ? v >= 10 && v <= 50 : k === "refino" ? v > 0 && v <= 1 : v > 0); if (k === "passos" && ok) v = Math.max(1, Math.round(v)); if (ok) S.modelo[k] = v; else toast(k === "fck" ? "fck entre 10 e 50 MPa." : "Valor inválido."); el.value = S.modelo[k]; }
+  else if (k === "refino_pil" && !el.value.trim()) S.modelo[k] = null;
+  else { let v = num(el.value); const ok = isFinite(v) && (k === "bloco_folga" ? v >= 0 : k === "fck" ? v >= 10 && v <= 50 : k.startsWith("refino") ? v > 0 && v <= 1 : v > 0); if (k === "passos" && ok) v = Math.max(1, Math.round(v)); if (ok) S.modelo[k] = v; else toast(k === "fck" ? "fck entre 10 e 50 MPa." : "Valor inválido."); el.value = S.modelo[k] ?? ""; }
   mudouSolo();
 });
 
@@ -1967,9 +1969,10 @@ function mostrarRadier(r) {
     + (fim.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga total (kN)</th><th>Estacas (kN)</th><th>Estacas (%)</th><th>Solo sob o radier (kN)</th><th>Solo (%)</th></tr></thead><tbody>${fim.map(d => `<tr data-r="${esc(d.radier)}"><td>${esc(d.radier)}</td><td>${n1(d.total_kN)}</td><td>${n1(d.estacas_kN)}</td><td>${n1(d.alfa * 100)}</td><td>${n1(d.contato_kN)}</td><td>${n1(100 - d.alfa * 100)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">Carga total = cargas aplicadas + peso do radier. Estacas = soma das forças normais no topo. Solo sob o radier = diferença entre as duas, com a subpressão da água incluída.</p>` : "")
     + (linhas.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga (kN)</th><th>Recalque máx. (mm)</th><th>médio (mm)</th><th>mín. (mm)</th><th>Diferencial (mm)</th><th>Distorção entre pilares</th><th>k<sub>v</sub> médio (kN/m³)</th><th>M11 mín. a máx. (kNm/m)</th><th>M22 mín. a máx. (kNm/m)</th></tr></thead><tbody>${linhas.map(l => `<tr data-r="${esc(l.radier)}"><td>${esc(l.radier)}</td><td>${n1(l.carga_kN)}</td><td>${n1(l.recalque_max_mm, 1)}</td><td>${n1(l.recalque_medio_mm, 1)}</td><td>${n1(l.recalque_min_mm, 1)}</td><td>${n1(l.diferencial_mm, 1)}</td><td>${l.distorcao > 1e-9 ? `1/${n1(1 / l.distorcao)} (${esc(l.distorcao_entre)})` : "–"}</td><td>${n1(l.kv_kN_m3)}</td><td>${n1(l.M11_min)} a ${n1(l.M11_max)}</td><td>${n1(l.M22_min)} a ${n1(l.M22_max)}</td></tr>`).join("")}</tbody></table></div>
-      <p class="note">Recalque da fase Carga, sem o do peso próprio. Distorção = maior recalque diferencial entre dois pilares ÷ distância entre eles. k<sub>v</sub> = pressão média ÷ recalque médio. M11 e M22 seguem os eixos locais e o sinal do PLAXIS. O máximo e o mínimo vêm de todos os nós, inclusive sob os pilares.${(r.radiers || []).some(q => (q.pilares || []).some(p => p.a > 0)) ? ` <span id="corteFace">O cortante na face do pilar com seção ainda depende um pouco da malha: variou até uns 12 % ao refinar de 0,5 para 0,25 no exemplo. Rode com dois refinos e compare.</span>` : ""}</p>`
+      <p class="note">Recalque da fase Carga, sem o do peso próprio. Distorção = maior recalque diferencial entre dois pilares ÷ distância entre eles. k<sub>v</sub> = pressão média ÷ recalque médio. M11 e M22 seguem os eixos locais e o sinal do PLAXIS. O máximo e o mínimo vêm de todos os nós, inclusive sob os pilares.${(r.radiers || []).some(q => (q.pilares || []).some(p => p.a > 0)) ? ` <span id="corteFace">Com seção, os picos junto ao pilar ainda podem mudar com a malha: compare dois refinos dos pilares e confira se os nós na seção aumentaram.</span>` : ""}</p>`
       + (soltos.length ? `<p class="note" id="picoPontual"><b>Picos não servem para dimensionar.</b> Pilar sem seção (${esc(soltos.slice(0, 8).join(", "))}${soltos.length > 8 ? "…" : ""}): ${PICO_PONTUAL} Informe os lados a e b do pilar e rode de novo.</p>` : "") : "")
-    + (pil.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Pilar</th><th>Radier</th><th>N informado (kN)</th><th>Recalque (mm)</th></tr></thead><tbody>${pil.map(p => `<tr data-r="${esc(p.radier)}" data-p="${esc(p.radier + ": " + p.nome)}"><td>${esc(p.nome)}</td><td>${esc(p.radier)}</td><td>${n1(p.N_kN)}</td><td>${n1(p.recalque_mm, 1)}</td></tr>`).join("")}</tbody></table></div>` : "")
+    + (pil.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Pilar</th><th>Radier</th><th>N informado (kN)</th><th>Recalque (mm)</th>${pil.some(p => temNum(p.nos_secao)) ? "<th>Nós na seção</th>" : ""}</tr></thead><tbody>${pil.map(p => `<tr data-r="${esc(p.radier)}" data-p="${esc(p.radier + ": " + p.nome)}"><td>${esc(p.nome)}</td><td>${esc(p.radier)}</td><td>${n1(p.N_kN)}</td><td>${n1(p.recalque_mm, 1)}</td>${pil.some(q => temNum(q.nos_secao)) ? `<td>${temNum(p.nos_secao) ? n1(p.nos_secao) : "–"}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
+      + (pil.some(p => p.nos_secao <= 9) ? `<p class="note" id="malhaMinima"><b>Malha mínima sob o pilar.</b> Até 9 nós na seção são só dois triângulos. Os momentos ali não mostram convergência, mesmo que não mudem ao refinar o radier: diminua o refino sob os pilares.</p>` : "") : "")
     + (ests.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Estaca</th><th>N no topo (kN)</th><th>N na ponta (kN)</th><th>Atrito mobilizado (kN)</th><th>Resist. total (kN)</th><th>Mobilizado (%)</th></tr></thead><tbody>${ests.map(l => `<tr data-e="${esc(l.estaca)}"><td>${esc(l.estaca)}</td><td>${n1(l.N_topo_kN)}</td><td>${n1(l.N_ponta_kN)}</td><td>${n1(l.atrito_kN)}</td><td>${n1(l.R_total_kN)}</td><td>${n1(l.mobilizado_pct)}</td></tr>`).join("")}</tbody></table></div><p class="note">Compressão positiva. Mobilizado = força normal no topo ÷ resistência total informada (lateral + ponta).</p>` : "")
     + ((r.arquivos || []).length ? `<p class="note">Arquivos: ${r.arquivos.map(a => `<a href="/resultados/${encodeURIComponent(r.id)}/${encodeURIComponent(a)}" download>${esc(a)}</a>`).join(" · ")}</p>` : ""));
   const pinta = () => {
