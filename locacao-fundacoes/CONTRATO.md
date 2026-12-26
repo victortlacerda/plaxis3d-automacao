@@ -107,7 +107,8 @@ Lista lida pelo repositório [`radier`](https://github.com/victortlacerda/radier
 | `ligacao_estacas` | `rigida`, `rotulada` ou `livre`; só o radier estaqueado usa | rigida |
 
 `modelo_radier` traz as opções do cálculo; `refino` é o fator de malha na área do radier (1 = sem refino).
-`refino_pilares`, opcional, vale só nas áreas dos pilares com seção; sem ele, usa `refino`.
+`refino_pilares`, opcional, vale só nas áreas dos pilares com seção; sem ele, é automático
+(elemento de 1/3 do menor lado do pilar).
 Sem ele, valem `fator_carga`, `passos` e `malha` de `modelo_estacas`.
 
 ## Regras de evolução
