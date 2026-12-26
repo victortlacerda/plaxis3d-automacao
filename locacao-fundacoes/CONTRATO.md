@@ -111,7 +111,7 @@ Lista lida pelo repositório [`radier`](https://github.com/victortlacerda/radier
 | `pilares` | cargas verticais, `N_kN` positivo para baixo, dentro do contorno | vazio |
 | `pilares[].a`, `b` | lados da seção (m), `a` em x e `b` em y antes do giro. Com os dois, a carga vai distribuída nessa área; sem eles, em um ponto, e os picos de momento e cortante dependem da malha | sem seção |
 | `pilares[].rot_graus` | giro da seção, anti-horário | 0 |
-| `interface` | interface solo-placa sob o radier | false |
+| `interface` | interface solo-placa sob o radier; a pressão lida nela não serve como pressão de contato | false |
 | `escavar` | remove o solo entre o terreno e a base | false (o solo fica) |
 | `ligacao_estacas` | `rigida`, `rotulada` ou `livre`; só o radier estaqueado usa | rigida |
 

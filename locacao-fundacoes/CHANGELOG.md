@@ -8,6 +8,7 @@
 - Refino só entre 0,03125 e 1: o PLAXIS 3D recusa fatores menores.
 - Resultado incompleto do radier aparece como tal, e não como concluído, quando a leitura do Output falha.
 - Nota dos picos sob pilar com seção traz o resultado da rodada real com malha muito fina.
+- A pressão lida na interface aparece com aviso de que não serve como pressão de contato.
 
 ## 0.6.0 (2026-12-25)
 - Cada app mostra só a sua fundação, conforme o `window.__MODELADOR__` que o servidor injeta: `estacas`, `sapatas`, `radier`
