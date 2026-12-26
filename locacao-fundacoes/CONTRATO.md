@@ -86,7 +86,7 @@ Lista lida pelo repositório [`radier`](https://github.com/victortlacerda/radier
 "radiers": [
   { "nome": "R1", "contorno": [[0, 0], [18, 0], [18, 12], [0, 12]], "z": -1, "d": 0.8,
     "fck_MPa": 30, "E": null, "nu": 0.2, "gamma": 25, "q_kPa": 10,
-    "pilares": [ { "nome": "P1", "x": 3, "y": 3, "N_kN": 1200 } ],
+    "pilares": [ { "nome": "P1", "x": 3, "y": 3, "N_kN": 1200, "a": 0.4, "b": 0.6, "rot_graus": 0 } ],
     "interface": false, "escavar": false, "ligacao_estacas": "rigida" } ],
 "modelo_radier": { "fator_carga": 1, "passos": 20, "malha": "medium", "refino": 0.5 }
 ```
@@ -99,7 +99,9 @@ Lista lida pelo repositório [`radier`](https://github.com/victortlacerda/radier
 | `E` | módulo (kN/m²); sem ele, Ecs da NBR 6118 pelo `fck_MPa` | fck = 25 |
 | `nu`, `gamma` | Poisson e peso específico do concreto (kN/m³) | 0,2 e 25 |
 | `q_kPa` | carga distribuída em toda a área, positiva para baixo | 0 |
-| `pilares` | cargas pontuais verticais, `N_kN` positivo para baixo, dentro do contorno | vazio |
+| `pilares` | cargas verticais, `N_kN` positivo para baixo, dentro do contorno | vazio |
+| `pilares[].a`, `b` | lados da seção (m), `a` em x e `b` em y antes do giro. Com os dois, a carga vai distribuída nessa área; sem eles, em um ponto, e os picos de momento e cortante dependem da malha | sem seção |
+| `pilares[].rot_graus` | giro da seção, anti-horário | 0 |
 | `interface` | interface solo-placa sob o radier | false |
 | `escavar` | remove o solo entre o terreno e a base | false (o solo fica) |
 | `ligacao_estacas` | `rigida`, `rotulada` ou `livre`; só o radier estaqueado usa | rigida |

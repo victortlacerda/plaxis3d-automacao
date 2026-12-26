@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 (2026-12-26)
+- Pilar do radier com seção a × b e giro, opcionais: a carga vai distribuída na área do pilar. Vale na lista, por clique e no
+  DXF (retângulo dá os lados e o giro; círculo vira quadrado de mesma área).
+- Sem a seção, as conferências e a tela de resultado avisam que os picos de momento e cortante dependem da malha.
+
 ## 0.6.0 (2026-12-25)
 - Cada app mostra só a sua fundação, conforme o `window.__MODELADOR__` que o servidor injeta: `estacas`, `sapatas`, `radier`
   ou `radier-estaqueado` (radier e estacas). Sem ele, a página aberta direto continua com todas.

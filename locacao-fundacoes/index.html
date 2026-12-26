@@ -243,8 +243,10 @@ pre.json{font-family:var(--mono);font-size:10.5px;background:var(--surface2);bor
       <div class="grid2">
         <label class="f">Carga N de cada pilar novo (kN)<input inputmode="decimal" id="pilN" value="1000"></label>
         <label class="f">Refino da malha no radier (0 a 1)<input inputmode="decimal" id="mod_refino"></label>
+        <label class="f">Lado a, em x (m)<input inputmode="decimal" id="pilA" placeholder="vazio = ponto"></label>
+        <label class="f">Lado b, em y (m)<input inputmode="decimal" id="pilB" placeholder="vazio = ponto"></label>
       </div>
-      <p class="note">A ferramenta <b>Pilar</b> põe a carga no radier que você clicar. Refino: 1 = igual ao resto da malha; menor = malha mais fina. Fator nas cargas, passos e malha ficam na aba Solo.</p>
+      <p class="note">A ferramenta <b>Pilar</b> põe a carga no radier que você clicar. Com a seção a × b, a carga se distribui na área do pilar; sem ela, entra em um ponto, e os picos de momento e cortante dependem da malha. Refino: 1 = igual ao resto da malha; menor = malha mais fina. Fator nas cargas, passos e malha ficam na aba Solo.</p>
     </div>
   </div>
 
@@ -586,7 +588,10 @@ function novoRadier(pts, extra = {}) {
   let n = 1; while (S.radiers.some(r => r.nome === "R" + n)) n++;
   return { id: uid(), nome: "R" + n, pts, pilares: [], fonte: "clique", ...RADIER_PADRAO, ...extra };
 }
-function novoPilar(r, x, y, N) { let n = 1; while (r.pilares.some(p => p.nome === "P" + n)) n++; r.pilares.push({ nome: "P" + n, x, y, N }); }
+function novoPilar(r, x, y, N, sec) { let n = 1; while (r.pilares.some(p => p.nome === "P" + n)) n++; r.pilares.push({ nome: "P" + n, x, y, N, ...sec }); }
+const cantosPilarRad = p => p.a > 0 ? cantosSapata({ x: p.x, y: p.y, L: p.a, W: p.b, rot: p.rot || 0 }) : null;     // seção a × b; sem ela, carga em um ponto
+const seTocam = (P, Q) => ![P, Q].some(R => R.some(([x1, y1], i) => { const [x2, y2] = R[(i + 1) % 4], f = ([x, y]) => (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1); const p = P.map(f), q = Q.map(f); return Math.max(...p) < Math.min(...q) - 1e-9 || Math.max(...q) < Math.min(...p) - 1e-9; }));
+const PICO_PONTUAL = "a carga entra em um ponto, e os picos de momento e cortante ali crescem com o refino da malha. Não servem para dimensionar.";
 const cargaRadier = r => (r.q || 0) * areaPoli(r.pts) + r.pilares.reduce((a, p) => a + (p.N || 0), 0);
 const vazio = () => !S.elementos.length && !S.radiers.length;
 function bboxTudo() {
@@ -603,8 +608,8 @@ function renderRadiers() {
     <label class="chk"><input type="checkbox" data-k="escavar"${r.escavar ? " checked" : ""}> escavar o solo acima da base</label>
     <label class="chk"><input type="checkbox" data-k="interface"${r.interface ? " checked" : ""}> interface entre o solo e a placa</label>
     ${!tem("estaca") ? "" : `<label class="f" style="margin-top:8px" title="Só vale quando há estacas sob o radier">Ligação com as estacas<select data-k="lig" id="rad${i}_lig">${LIGACOES.map(([v, l]) => `<option value="${v}"${r.lig === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`}
-    <div class="grid2" style="margin-top:8px"><label class="f">Vértices: x; y<textarea data-k="pts" id="rad${i}_pts" spellcheck="false">${r.pts.map(p => fmt(p[0]) + "; " + fmt(p[1])).join("\n")}</textarea></label>
-    <label class="f">Pilares: nome; x; y; N (kN)<textarea data-k="pilares" id="rad${i}_pilares" spellcheck="false" placeholder="P1; 2,0; 2,0; 900">${r.pilares.map(p => [esc(p.nome), fmt(p.x), fmt(p.y), fmt(p.N)].join("; ")).join("\n")}</textarea></label></div>
+    <div style="margin-top:8px;display:grid;gap:8px"><label class="f">Vértices: x; y<textarea data-k="pts" id="rad${i}_pts" spellcheck="false">${r.pts.map(p => fmt(p[0]) + "; " + fmt(p[1])).join("\n")}</textarea></label>
+    <label class="f"><span title="a e b (m) são os lados da seção do pilar, em x e y; o giro em graus é opcional. Sem a e b, a carga entra em um ponto">Pilares: nome; x; y; N (kN); a; b; giro</span><textarea data-k="pilares" id="rad${i}_pilares" spellcheck="false" placeholder="P1; 2,0; 2,0; 900; 0,4; 0,6">${r.pilares.map(p => [esc(p.nome), fmt(p.x), fmt(p.y), fmt(p.N), ...(p.a ? [fmt(p.a), fmt(p.b), ...(p.rot ? [fmt(p.rot)] : [])] : [])].join("; ")).join("\n")}</textarea></label></div>
     <p class="note">Área <b>${fmt(areaPoli(r.pts), 2)} m²</b> · carga <b>${fmt(cargaRadier(r), 0)} kN</b> · média <b>${fmt(cargaRadier(r) / areaPoli(r.pts), 1)} kPa</b>, sem o peso próprio</p></div>`).join("")
     || '<p class="note">Nenhum radier ainda.</p>';
 }
@@ -620,9 +625,12 @@ $("radiers").addEventListener("change", ev => {
     // linha com erro: o texto fica na tela para corrigir, e o radier não muda
     const linhas = v.split(/\n/).filter(l => l.trim()), novo = [];
     for (const [i, l] of linhas.entries()) {
-      const c = k === "pts" ? linhaNums(l) : (/[\t;]/.test(l) ? l.split(/[\t;]/).map(t => t.trim()) : linhaNums(l)), n = c.slice(k === "pts" ? 0 : 1).map(num);
-      if (n.length !== (k === "pts" ? 2 : 3) || !n.every(isFinite)) return recusa(`Linha ${i + 1}: esperado ${k === "pts" ? "x; y" : "nome; x; y; N"}.`);
-      novo.push(k === "pts" ? n : { nome: c[0] || "P" + (i + 1), x: n[0], y: n[1], N: n[2] });
+      const c = k === "pts" ? linhaNums(l) : (/[\t;]/.test(l) ? l.split(/[\t;]/).map(t => t.trim()) : linhaNums(l));
+      if (k === "pilares") while (c.length > 4 && !c.at(-1)) c.pop();     // células vazias do Excel no fim da linha
+      const n = c.slice(k === "pts" ? 0 : 1).map(num);
+      if (!(k === "pts" ? [2] : [3, 5, 6]).includes(n.length) || !n.every(isFinite)) return recusa(`Linha ${i + 1}: esperado ${k === "pts" ? "x; y" : "nome; x; y; N, com ou sem a; b; giro"}.`);
+      if (n.length > 3 && !(n[3] > 0 && n[4] > 0)) return recusa(`Linha ${i + 1}: os lados a e b do pilar precisam ser maiores que zero.`);
+      novo.push(k === "pts" ? n : { nome: c[0] || "P" + (i + 1), x: n[0], y: n[1], N: n[2], ...(n.length > 3 ? { a: n[3], b: n[4], rot: n[5] || 0 } : {}) });
     }
     if (k === "pts" && (novo.length < 3 || areaPoli(novo) < 1e-6)) return recusa("O contorno precisa de 3 vértices ou mais.");
     pushHist(); r[k] = novo;
@@ -655,7 +663,9 @@ function cliquePilar(x, y) {
   const r = S.radiers.find(q => noRadier(x, y, q)), N = num($("pilN").value);
   if (!r) return toast("Clique dentro de um radier.");
   if (!(N >= 0)) return toast("Confira a carga dos pilares novos (aba Radier).");
-  pushHist(); novoPilar(r, x, y, N); mudouRadier();
+  const [ta, tb] = ["pilA", "pilB"].map(i => $(i).value.trim()), [a, b] = [ta, tb].map(num);
+  if ((ta || tb) && !(a > 0 && b > 0)) return toast("Informe os dois lados do pilar novo, ou deixe os dois vazios (aba Radier).");
+  pushHist(); novoPilar(r, x, y, N, ta ? { a, b, rot: 0 } : {}); mudouRadier();
 }
 function desenharRadiers() {
   const lbl = view.scale > 6; ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
@@ -663,7 +673,9 @@ function desenharRadiers() {
     ctx.beginPath(); r.pts.forEach((p, i) => { const q = toScr(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath();
     ctx.fillStyle = "rgba(178,106,0,.13)"; ctx.fill(); ctx.strokeStyle = COR_RADIER; ctx.lineWidth = 1.6; ctx.stroke();
     const [tx, ty] = toScr(...r.pts.reduce((a, p) => p[1] - p[0] > a[1] - a[0] ? p : a)); ctx.fillStyle = "#14233b"; if (lbl) ctx.fillText(r.nome, tx + 5, ty + 14);
-    for (const p of r.pilares) { const [x, y] = toScr(p.x, p.y); ctx.fillStyle = noRadier(p.x, p.y, r) ? COR_RADIER : "#b3261e"; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.fillStyle = "#14233b"; if (lbl) ctx.fillText(`${p.nome} · ${fmt(p.N, 0)} kN`, x + 7, y - 6); }
+    for (const p of r.pilares) { const [x, y] = toScr(p.x, p.y); ctx.fillStyle = noRadier(p.x, p.y, r) ? COR_RADIER : "#b3261e"; const C = cantosPilarRad(p);
+      if (C && Math.min(p.a, p.b) * view.scale > 6) { ctx.beginPath(); C.forEach((q, i) => { const s = toScr(...q); i ? ctx.lineTo(...s) : ctx.moveTo(...s); }); ctx.closePath(); ctx.fill(); } else ctx.fillRect(x - 4, y - 4, 8, 8);
+       ctx.fillStyle = "#14233b"; if (lbl) ctx.fillText(`${p.nome} · ${fmt(p.N, 0)} kN`, x + 7, y - 6); }
   }
   if (poli) {
     ctx.beginPath(); [...poli, ...(poliMouse ? [poliMouse] : [])].forEach((p, i) => { const q = toScr(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.strokeStyle = COR_RADIER; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
@@ -685,6 +697,11 @@ function conferirRadiers() {
     const fora = r.pilares.filter(p => !noRadier(p.x, p.y, r)).map(p => p.nome); if (fora.length) W.push(`Radier ${r.nome}: pilar fora do contorno: ${fora.join(", ")}.`);
     if (new Set(r.pilares.map(p => p.nome)).size < r.pilares.length) W.push(`Radier ${r.nome}: há pilares com o mesmo nome.`);
     const zero = r.pilares.filter(p => !(p.N > 0)).map(p => p.nome); if (zero.length) W.push(`Radier ${r.nome}: pilar sem carga: ${zero.join(", ")}.`);
+    const lista8 = v => v.slice(0, 8).join(", ") + (v.length > 8 ? "…" : ""), solto = r.pilares.filter(p => !(p.a > 0) && p.N > 0).map(p => p.nome);
+    if (solto.length) W.push(`Radier ${r.nome}: pilar sem seção (${lista8(solto)}): ${PICO_PONTUAL} Informe os lados a e b na lista de pilares.`);
+    const sec = r.pilares.filter(p => p.a > 0).map(p => ({ nome: p.nome, C: cantosPilarRad(p) }));
+    const sai = sec.filter(p => !fora.includes(p.nome) && p.C.some(([x, y]) => !noRadier(x, y, r))).map(p => p.nome); if (sai.length) W.push(`Radier ${r.nome}: a seção do pilar sai do contorno: ${lista8(sai)}.`);
+    const toca = sec.flatMap((p, i) => sec.slice(i + 1).filter(q => seTocam(p.C, q.C)).map(q => p.nome + " e " + q.nome)); if (toca.length) W.push(`Radier ${r.nome}: seções de pilares se tocam ou se sobrepõem: ${lista8(toca)}.`);
   }
   return W;
 }
@@ -922,7 +939,7 @@ function contrato() {
     ...(S.solo.camadas.length ? { solo: { nivel_agua: S.solo.nivel_agua, camadas: S.solo.camadas.map(camadaLimpa) } } : {}),
     ...(S.radiers.length ? {
       radiers: S.radiers.map(q => ({ nome: q.nome, contorno: q.pts.map(([x, y]) => [r(x - o.x0), r(y - o.y0)]), z: q.z, d: q.d, fck_MPa: q.fck, E: q.E, nu: q.nu, gamma: q.gamma, q_kPa: q.q,
-        pilares: q.pilares.map(p => ({ nome: p.nome, x: r(p.x - o.x0), y: r(p.y - o.y0), N_kN: p.N })), interface: q.interface, escavar: q.escavar, ligacao_estacas: q.lig })),
+        pilares: q.pilares.map(p => ({ nome: p.nome, x: r(p.x - o.x0), y: r(p.y - o.y0), N_kN: p.N, ...(p.a > 0 ? { a: p.a, b: p.b, rot_graus: p.rot || 0 } : {}) })), interface: q.interface, escavar: q.escavar, ligacao_estacas: q.lig })),
       modelo_radier: { fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha, refino: S.modelo.refino }
     } : {}),
     modelo_estacas: { fck_MPa: S.modelo.fck, bloco_espessura: S.modelo.bloco_esp, bloco_folga: S.modelo.bloco_folga, fator_carga: S.modelo.fator, passos: S.modelo.passos, malha: S.modelo.malha },
@@ -937,7 +954,7 @@ function carregarContrato(obj) {
   for (const s of obj.sapatas || []) els.push(ensureFields({ id: uid(), tipo: "sapata", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, L: s.L, W: s.W, d: s.d, cz: s.cz, rot: s.rot_graus || 0, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
   for (const s of obj.estacas || []) els.push(ensureFields({ id: uid(), tipo: "estaca", nome: s.nome, x: isFinite(s.x_global) ? s.x_global : s.x + og.x, y: isFinite(s.y_global) ? s.y_global : s.y + og.y, D: s.D, comp: s.comprimento, ztopo: s.z_topo, carga: s.carga_kN || 0, grupo: s.grupo || "", fonte: "json" }));
   const D = RADIER_PADRAO, rads = (tem("radier") && obj.radiers || []).map((q, i) => ({ id: uid(), fonte: "json", nome: q.nome || "R" + (i + 1), pts: q.contorno.map(([x, y]) => [x + og.x, y + og.y]), z: q.z ?? D.z, d: q.d ?? D.d, fck: q.fck_MPa ?? D.fck, E: q.E ?? null, nu: q.nu ?? D.nu, gamma: q.gamma ?? D.gamma, q: q.q_kPa ?? D.q,
-    interface: !!q.interface, escavar: !!q.escavar, lig: q.ligacao_estacas || D.lig, pilares: (q.pilares || []).map((p, j) => ({ nome: p.nome || "P" + (j + 1), x: p.x + og.x, y: p.y + og.y, N: p.N_kN ?? 0 })) }));
+    interface: !!q.interface, escavar: !!q.escavar, lig: q.ligacao_estacas || D.lig, pilares: (q.pilares || []).map((p, j) => ({ nome: p.nome || "P" + (j + 1), x: p.x + og.x, y: p.y + og.y, N: p.N_kN ?? 0, ...(p.a > 0 && p.b > 0 ? { a: p.a, b: p.b, rot: p.rot_graus || 0 } : {}) })) }));
   pushHist();
   S.elementos = els.filter(e => tem(e.tipo)); S.radiers = rads;
   if (obj.app) { if (obj.app.padroes) S.padroes = obj.app.padroes; if (obj.app.origem) S.origem = obj.app.origem; if (obj.app.dominio) S.dominio = obj.app.dominio; }
@@ -1234,8 +1251,9 @@ function detectar() {
     if (areaPoli(f.pts) > 1e-3 && !rads.some(r => f.pts.every(([x, y]) => noRadier(x, y, r)))) rads.push({ pts: abre(f.pts), pilares: [] });
   const centros = [];
   for (const f of dxf.flat) if (roles[f.layer] === "pilares") {
-    let c = null;
-    if (f.k === "circle") c = [f.x, f.y];
+    let c = null;      // [x, y, seção]; pilar circular vira quadrado de mesma área
+    if (f.k === "circle") { const a = Math.round(f.r * Math.sqrt(Math.PI) * 1000) / 1000; c = [f.x, f.y, a > 0 ? { a, b: a, rot: 0 } : {}]; }
+    else if (isRect(f)) { const q = rectParams(f._rect), m = v => Math.round(v * 1000) / 1000; c = [q.x, q.y, { a: m(q.L), b: m(q.W), rot: m(q.rot || 0) }]; }
     else if (fechada(f)) { const xs = f.pts.map(p => p[0]), ys = f.pts.map(p => p[1]); c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
     else if (f.k === "pt" || (f.k === "ins" && !dxf.flat.some(g => g.ins === f.ins && (g.k === "circle" || fechada(g))))) c = [f.x, f.y];
     if (c && !centros.some(d => Math.hypot(c[0] - d[0], c[1] - d[1]) < 0.05)) centros.push(c);
@@ -1259,7 +1277,7 @@ function detectar() {
   if ($("dxfReplace").value === "1") { S.elementos = S.elementos.filter(e => e.fonte !== "dxf"); S.radiers = S.radiers.filter(r => r.fonte !== "dxf"); }
   for (const e of novos) { if (e.nome === "?") e.nome = nextName(e.tipo); S.elementos.push(e); }
   const Np = num($("pilN").value) || 0; let np = 0;
-  for (const q of rads) { const r = novoRadier(q.pts, { fonte: "dxf" }); S.radiers.push(r); for (const c of centros) if (noRadier(c[0], c[1], r)) { novoPilar(r, c[0], c[1], Np); np++; } }
+  for (const q of rads) { const r = novoRadier(q.pts, { fonte: "dxf" }); S.radiers.push(r); for (const c of centros) if (noRadier(c[0], c[1], r)) { novoPilar(r, c[0], c[1], Np, c[2]); np++; } }
   sel = new Set(novos.map(e => e.id));
   renderRadiers(); refreshAll();
   const ns = novos.filter(e => e.tipo === "sapata").length, ne = novos.length - ns;
@@ -1916,7 +1934,7 @@ function mapaRadier(fig, rad, nos, campo) {
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("height", h);
   svg.innerHTML = `<clipPath id="recRad"><path d="${d}"/></clipPath><g clip-path="url(#recRad)">${cel}</g><path d="${d}" fill="none" stroke="#14233b" stroke-width="1.3"/>`
     + (rad.estacas || []).map(e => `<circle cx="${X(e.x)}" cy="${Y(e.y)}" r="${Math.max(3, e.D / 2 * k)}" fill="none" stroke="#14233b" stroke-width="1.5" stroke-dasharray="3 2"><title>${esc(e.nome)}</title></circle>`).join("")
-    + rad.pilares.map(p => `<rect x="${X(p.x) - 4}" y="${Y(p.y) - 4}" width="8" height="8" fill="#14233b" stroke="#fff" stroke-width="1.5"/><text x="${X(p.x)}" y="${Y(p.y) - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#14233b" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(p.nome)}</text>`).join("")
+    + rad.pilares.map(p => `${p.a > 0 && Math.min(p.a, p.b) * k > 6 ? `<polygon points="${cantosSapata({ x: p.x, y: p.y, L: p.a, W: p.b, rot: p.rot_graus || 0 }).map(q => X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1)).join(" ")}" fill="none" stroke="#14233b" stroke-width="1.8"/>` : `<rect x="${X(p.x) - 4}" y="${Y(p.y) - 4}" width="8" height="8" fill="#14233b" stroke="#fff" stroke-width="1.5"/>`}<text x="${X(p.x)}" y="${Y(p.y) - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#14233b" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(p.nome)}</text>`).join("")
     + `<g font-size="11" fill="#5a6f8c"><text x="${X(x0)}" y="${h - 6}">x ${n1(x0, 1)}</text><text x="${X(x1)}" y="${h - 6}" text-anchor="end">${n1(x1, 1)} m</text></g><circle r="5" fill="none" stroke="#14233b" stroke-width="2" visibility="hidden"/>`;
   fig.querySelector(".rampa").innerHTML = `<span>${n1(lo, casas)}</span><i style="background:linear-gradient(90deg,${cs.join()})"></i><span>${n1(hi, casas)} ${un}</span>`;
   const bola = svg.querySelector("circle[visibility]");
@@ -1936,6 +1954,7 @@ function mostrarRadier(r) {
   const op = (id, vs) => `<select id="${id}">${vs.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
   const pil = linhas.flatMap(l => (l.pilares || []).map(p => ({ ...p, radier: l.radier })));
   if (rads.length) st.rad = rads[0].nome;
+  const soltos = (r.radiers || []).flatMap(q => (q.pilares || []).filter(p => !(p.a > 0) && p.N_kN > 0).map(p => (r.radiers.length > 1 ? q.nome + ": " : "") + p.nome));
   // radier estaqueado: divisão da carga e força normal nas estacas
   const div = (r.divisao || []).filter(d => temNum(d.alfa)), fim = div.filter(d => d.final), ests = r.estacas || [];
   const parcela = [...new Set(div.map(d => d.radier))].map(nome => ({ nome, p: div.filter(d => d.radier === nome).map(d => [d.total_kN, d.alfa * 100]) }));
@@ -1948,7 +1967,8 @@ function mostrarRadier(r) {
     + (fim.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga total (kN)</th><th>Estacas (kN)</th><th>Estacas (%)</th><th>Solo sob o radier (kN)</th><th>Solo (%)</th></tr></thead><tbody>${fim.map(d => `<tr data-r="${esc(d.radier)}"><td>${esc(d.radier)}</td><td>${n1(d.total_kN)}</td><td>${n1(d.estacas_kN)}</td><td>${n1(d.alfa * 100)}</td><td>${n1(d.contato_kN)}</td><td>${n1(100 - d.alfa * 100)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">Carga total = cargas aplicadas + peso do radier. Estacas = soma das forças normais no topo. Solo sob o radier = diferença entre as duas, com a subpressão da água incluída.</p>` : "")
     + (linhas.length ? `<div class="rol"><table><thead><tr><th>Radier</th><th>Carga (kN)</th><th>Recalque máx. (mm)</th><th>médio (mm)</th><th>mín. (mm)</th><th>Diferencial (mm)</th><th>Distorção entre pilares</th><th>k<sub>v</sub> médio (kN/m³)</th><th>M11 mín. a máx. (kNm/m)</th><th>M22 mín. a máx. (kNm/m)</th></tr></thead><tbody>${linhas.map(l => `<tr data-r="${esc(l.radier)}"><td>${esc(l.radier)}</td><td>${n1(l.carga_kN)}</td><td>${n1(l.recalque_max_mm, 1)}</td><td>${n1(l.recalque_medio_mm, 1)}</td><td>${n1(l.recalque_min_mm, 1)}</td><td>${n1(l.diferencial_mm, 1)}</td><td>${l.distorcao > 1e-9 ? `1/${n1(1 / l.distorcao)} (${esc(l.distorcao_entre)})` : "–"}</td><td>${n1(l.kv_kN_m3)}</td><td>${n1(l.M11_min)} a ${n1(l.M11_max)}</td><td>${n1(l.M22_min)} a ${n1(l.M22_max)}</td></tr>`).join("")}</tbody></table></div>
-      <p class="note">Recalque da fase Carga, sem o do peso próprio. Distorção = maior recalque diferencial entre dois pilares ÷ distância entre eles. k<sub>v</sub> = pressão média ÷ recalque médio. M11 e M22 seguem os eixos locais e o sinal do PLAXIS; sob pilar pontual, o pico de momento depende da malha.</p>` : "")
+      <p class="note">Recalque da fase Carga, sem o do peso próprio. Distorção = maior recalque diferencial entre dois pilares ÷ distância entre eles. k<sub>v</sub> = pressão média ÷ recalque médio. M11 e M22 seguem os eixos locais e o sinal do PLAXIS. O máximo e o mínimo vêm de todos os nós, inclusive sob os pilares.</p>`
+      + (soltos.length ? `<p class="note" id="picoPontual"><b>Picos não servem para dimensionar.</b> Pilar sem seção (${esc(soltos.slice(0, 8).join(", "))}${soltos.length > 8 ? "…" : ""}): ${PICO_PONTUAL} Informe os lados a e b do pilar e rode de novo.</p>` : "") : "")
     + (pil.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Pilar</th><th>Radier</th><th>N informado (kN)</th><th>Recalque (mm)</th></tr></thead><tbody>${pil.map(p => `<tr data-r="${esc(p.radier)}" data-p="${esc(p.radier + ": " + p.nome)}"><td>${esc(p.nome)}</td><td>${esc(p.radier)}</td><td>${n1(p.N_kN)}</td><td>${n1(p.recalque_mm, 1)}</td></tr>`).join("")}</tbody></table></div>` : "")
     + (ests.length ? `<div class="rol" style="margin-top:12px"><table><thead><tr><th>Estaca</th><th>N no topo (kN)</th><th>N na ponta (kN)</th><th>Atrito mobilizado (kN)</th><th>Resist. total (kN)</th><th>Mobilizado (%)</th></tr></thead><tbody>${ests.map(l => `<tr data-e="${esc(l.estaca)}"><td>${esc(l.estaca)}</td><td>${n1(l.N_topo_kN)}</td><td>${n1(l.N_ponta_kN)}</td><td>${n1(l.atrito_kN)}</td><td>${n1(l.R_total_kN)}</td><td>${n1(l.mobilizado_pct)}</td></tr>`).join("")}</tbody></table></div><p class="note">Compressão positiva. Mobilizado = força normal no topo ÷ resistência total informada (lateral + ponta).</p>` : "")
     + ((r.arquivos || []).length ? `<p class="note">Arquivos: ${r.arquivos.map(a => `<a href="/resultados/${encodeURIComponent(r.id)}/${encodeURIComponent(a)}" download>${esc(a)}</a>`).join(" · ")}</p>` : ""));
