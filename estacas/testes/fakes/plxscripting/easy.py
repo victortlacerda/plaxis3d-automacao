@@ -192,7 +192,8 @@ class Output:
         self.ResultTypes = Obj("ResultTypes", Soil=Tipos("Soil", ["Uz", "Ux", "Uy"]),
                                EmbeddedBeam=Tipos("EmbeddedBeam", ["X", "Y", "Z", "N", "Q12", "Q13", "M2", "M3", "Tskin"]))
         passos = [Obj(f"Step_{i}", Reached=Obj("Reached", SumMstage=Valor(i / 20))) for i in range(1, 21)]
-        self.Phases = [Phase("InitialPhase"), Phase("Estacas"), Phase("Carga")]
+        # no PLAXIS real, a Identification lida no Output traz o nome interno da fase entre colchetes
+        self.Phases = [Phase("Initial phase [InitialPhase]"), Phase("Estacas [Phase_1]"), Phase("Carga [Phase_2]")]
         for f in self.Phases:
             f._p["Steps"] = Valor(passos)
         self.Nodes = []
