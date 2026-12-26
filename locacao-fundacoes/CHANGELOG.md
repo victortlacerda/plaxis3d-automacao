@@ -7,6 +7,7 @@
 - Refino próprio sob os pilares; em branco, automático. A tabela mostra os nós na seção de cada pilar e avisa quando a malha ali é grossa.
 - Refino só entre 0,03125 e 1: o PLAXIS 3D recusa fatores menores.
 - Resultado incompleto do radier aparece como tal, e não como concluído, quando a leitura do Output falha.
+- Nota dos picos sob pilar com seção traz o resultado da rodada real com malha muito fina.
 
 ## 0.6.0 (2026-12-25)
 - Cada app mostra só a sua fundação, conforme o `window.__MODELADOR__` que o servidor injeta: `estacas`, `sapatas`, `radier`
