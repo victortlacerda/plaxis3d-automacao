@@ -102,6 +102,7 @@ table.el input,table.el select{width:100%;min-width:52px;padding:3px 4px;border:
 table.el input:hover,table.el select:hover{border-color:var(--border)}
 table.el input:focus{background:#fff;border-color:var(--accent);outline:none}
 table.el input:disabled{color:var(--muted2)}
+table.el input[data-f="x"],table.el input[data-f="y"]{min-width:calc(12ch + 10px)}   /* cabe UTM com milímetros: 7801208.125 */
 table.el td.nm input{font-family:var(--sans);font-weight:600;min-width:64px}
 table.el select{min-width:84px}
 .fora{display:none!important}
@@ -379,7 +380,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <label class="f">Profundidade (m)<input type="number" id="domDepth" step="0.5" placeholder="auto"></label>
       </div>
       <div class="kv" id="domKv" style="margin-top:8px"></div>
-      <p class="note">Automático: folga = o maior entre <span data-so="sapata">2 × maior lado de sapata, </span><span data-so="estaca">10 × maior diâmetro de estaca, </span><span data-so="radier">1,5 × largura do radier, </span>5 m; fundo = o mais fundo entre <span data-so="sapata">2 × maior lado abaixo da sapata mais funda, </span><span data-so="radier">2 × largura abaixo do radier, </span><span data-so="estaca">ponta mais funda + máx(5 m; 0,5 × maior comprimento), </span>5 m. É só ponto de partida: o app de modelagem decide o domínio final.</p>
+      <p class="note">Automático: folga = o maior entre <span data-so="sapata">2 × maior lado de sapata, </span><span data-so="estaca">10 × maior diâmetro de estaca, </span><span data-so="radier">1,5 × largura do radier, </span>5 m; fundo = o mais fundo entre <span data-so="sapata">2 × maior lado abaixo da sapata mais funda, </span><span data-so="radier">2 × largura abaixo do radier, </span><span data-so="estaca">ponta mais funda + máx(5 m; 0,5 × maior comprimento; com radier, a largura dele), </span>5 m. É só ponto de partida: o app de modelagem decide o domínio final.</p>
     </div>
     <div class="sec">
       <h3>Conferências</h3>
@@ -737,6 +738,8 @@ function dominioSugerido() {
   if (sap.length) prof = Math.max(prof, Math.max(...sap.map(e => -e.cz + e.d / 2)) + 2 * Bmax);
   if (est.length) prof = Math.max(prof, Math.max(...est.map(e => -(e.ztopo - e.comp))) + Math.max(5, 0.5 * Cmax));
   if (S.radiers.length) prof = Math.max(prof, Math.max(...S.radiers.map(r => -r.z)) + 2 * Brad);
+  // radier estaqueado: largura do radier abaixo da ponta, a mesma regra de radier_estaqueado3d/contas.py
+  if (S.radiers.length && est.length) prof = Math.max(prof, Math.max(...est.map(e => -(e.ztopo - e.comp))) + Brad);
   const profAuto = Math.ceil(Math.max(prof, 5));
   const profundidade = isFinite(S.dominio.profundidade) && S.dominio.profundidade > 0 ? S.dominio.profundidade : profAuto;
   return { xmin: b.x0 - margem, xmax: b.x1 + margem, ymin: b.y0 - margem, ymax: b.y1 + margem, profundidade, margem, margemAuto, profAuto };

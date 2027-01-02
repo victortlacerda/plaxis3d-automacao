@@ -12,7 +12,7 @@ Arquivo JSON gerado pelo app (`<projeto>_plaxis3d.json`) e lido por `python/loca
 | Coordenadas | `x`, `y` **locais** = globais − `origem_global`; `x_global`, `y_global` só para conferência |
 | Sapata | `(x, y)` = centro; `cz` = z do plano da sapata; `L` em x e `W` em y **antes** da rotação; `rot_graus` anti-horário a partir de x; `cantos` = 4 vértices locais já rotacionados (sentido anti-horário) |
 | Estaca | vertical; topo em `(x, y, z_topo)`, ponta em `(x, y, z_ponta)`, com `z_ponta = z_topo − comprimento`; diâmetro `D` |
-| Domínio | `dominio_sugerido` é só ponto de partida (folga lateral e profundidade); o modelador decide o final |
+| Domínio | `dominio_sugerido` é só ponto de partida (folga lateral e profundidade); o modelador decide o final. `app.dominio` traz `margem` e `profundidade` só quando a pessoa preencheu; `null` quer dizer automático |
 
 Os nomes `cz`, `L`, `W`, `d` e `B = min(L, W)` são os mesmos do dicionário `P["sapata"]` do
 `plaxis_sapata_interativo.py`, para a integração não precisar de tradução.
