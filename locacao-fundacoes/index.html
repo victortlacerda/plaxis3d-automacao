@@ -380,7 +380,7 @@ E1	estaca	612350,00	7801240,00			0,4	12"></textarea>
         <label class="f">Profundidade (m)<input type="number" id="domDepth" step="0.5" placeholder="auto"></label>
       </div>
       <div class="kv" id="domKv" style="margin-top:8px"></div>
-      <p class="note">Automático: folga = o maior entre <span data-so="sapata">2 × maior lado de sapata, </span><span data-so="estaca">10 × maior diâmetro de estaca, </span><span data-so="radier">1,5 × largura do radier, </span>5 m; fundo = o mais fundo entre <span data-so="sapata">2 × maior lado abaixo da sapata mais funda, </span><span data-so="radier">2 × largura abaixo do radier, </span><span data-so="estaca">ponta mais funda + máx(5 m; 0,5 × maior comprimento; com radier, a largura dele), </span>5 m. É só ponto de partida: o app de modelagem decide o domínio final.</p>
+      <p class="note">Automático: folga = o maior entre <span data-so="sapata">2 × maior lado de sapata, </span><span data-so="estaca">10 × maior diâmetro de estaca, </span><span data-so="radier">1,5 × largura do radier, </span>5 m; fundo = o mais fundo entre <span data-so="sapata">2 × maior lado abaixo da sapata mais funda, </span><span data-so="radier">máx(5 m; 2 × largura) abaixo do radier, </span><span data-so="estaca">ponta mais funda + máx(5 m; 0,5 × maior comprimento; com radier, a largura dele), </span>5 m. É só ponto de partida: o app de modelagem decide o domínio final.</p>
     </div>
     <div class="sec">
       <h3>Conferências</h3>
@@ -737,7 +737,7 @@ function dominioSugerido() {
   let prof = 0;
   if (sap.length) prof = Math.max(prof, Math.max(...sap.map(e => -e.cz + e.d / 2)) + 2 * Bmax);
   if (est.length) prof = Math.max(prof, Math.max(...est.map(e => -(e.ztopo - e.comp))) + Math.max(5, 0.5 * Cmax));
-  if (S.radiers.length) prof = Math.max(prof, Math.max(...S.radiers.map(r => -r.z)) + 2 * Brad);
+  if (S.radiers.length) prof = Math.max(prof, Math.max(...S.radiers.map(r => -r.z)) + Math.max(5, 2 * Brad));
   // radier estaqueado: largura do radier abaixo da ponta, a mesma regra de radier_estaqueado3d/contas.py
   if (S.radiers.length && est.length) prof = Math.max(prof, Math.max(...est.map(e => -(e.ztopo - e.comp))) + Brad);
   const profAuto = Math.ceil(Math.max(prof, 5));

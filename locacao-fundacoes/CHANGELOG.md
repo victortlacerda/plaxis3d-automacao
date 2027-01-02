@@ -4,6 +4,7 @@
 - Tabela: as colunas X e Y mostram a coordenada UTM inteira, também em janela estreita.
 - Domínio automático com radier e estacas: o fundo fica pelo menos a largura do radier abaixo da ponta, como no programa do radier
   estaqueado. Só com radier, estacas ou sapatas, nada muda.
+- Radier com menos de 2,5 m de largura: o fundo automático fica 5 m abaixo da base, como no programa, e não 5 m abaixo do terreno.
 
 ## 0.7.0 (2026-12-26)
 - Pilar do radier com seção a × b e giro, opcionais: a carga vai distribuída na área do pilar. Vale na lista, por clique e no
