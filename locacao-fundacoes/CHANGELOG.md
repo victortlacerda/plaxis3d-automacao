@@ -1,5 +1,8 @@
 # Changelog
 
+## Próxima versão
+- Tabela: as colunas X e Y mostram a coordenada UTM inteira, também em janela estreita.
+
 ## 0.7.0 (2026-12-26)
 - Pilar do radier com seção a × b e giro, opcionais: a carga vai distribuída na área do pilar. Vale na lista, por clique e no
   DXF (retângulo dá os lados e o giro; círculo vira quadrado de mesma área).
